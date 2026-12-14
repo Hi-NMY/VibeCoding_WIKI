@@ -3,12 +3,12 @@ import { createRouter, createWebHistory } from 'vue-router'
 export const constantRoutes = [
   {
     path: '/',
-    redirect: '/themCheck',
+    redirect: '/index',
   },
   {
-    path: '/themCheck',
-    name: 'themCheck',
-    component: () => import('@/views/themCheck/index.vue'),
+    path: '/index',
+    name: 'index',
+    component: () => import('@/views/index.vue'),
   },
 ]
 
