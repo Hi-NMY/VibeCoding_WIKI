@@ -1,34 +1,42 @@
 <template>
-  <article class="case-page" :style="projectThemeStyle" aria-labelledby="case-title">
-    <div class="case-theme-mark" aria-hidden="true"></div>
-    <RouterLink class="back-link" to="/projects">
+  <article class="case-page" aria-labelledby="case-title">
+    <RouterLink class="back-link" to="/projects" @click="returnToCatalog">
       <ArrowLeft :size="18" aria-hidden="true" />
       返回项目目录
     </RouterLink>
 
-    <header class="case-heading">
-      <div>
-        <p class="eyebrow">PROJECT CASE</p>
-        <h1 id="case-title">{{ project.title }}</h1>
-        <p class="page-lead">{{ project.summary }}</p>
-      </div>
-      <dl class="case-facts">
+    <div class="case-lead">
+      <figure class="case-screenshot">
+        <img
+          :src="getProjectScreenshot(project)"
+          :alt="project.screenshotAlt"
+          :data-project-slug="project.slug"
+          :style="{ viewTransitionName: getProjectTransitionName(project.slug) }"
+        />
+      </figure>
+
+      <header class="case-heading">
         <div>
-          <dt>最近更新</dt>
-          <dd>
-            <time :datetime="project.updatedAt">{{ formatDate(project.updatedAt) }}</time>
-          </dd>
+          <h1 id="case-title">{{ project.title }}</h1>
+          <p class="page-lead">{{ project.summary }}</p>
         </div>
-        <div>
-          <dt>业务类型</dt>
-          <dd>{{ project.businessTypes.join(' / ') }}</dd>
-        </div>
-      </dl>
-    </header>
+        <dl class="case-facts">
+          <div>
+            <dt>最近更新</dt>
+            <dd>
+              <time :datetime="project.updatedAt">{{ formatDate(project.updatedAt) }}</time>
+            </dd>
+          </div>
+          <div>
+            <dt>业务类型</dt>
+            <dd>{{ project.businessTypes.join(' / ') }}</dd>
+          </div>
+        </dl>
+      </header>
+    </div>
 
     <section class="case-section" aria-labelledby="technology-title">
       <div class="section-label">
-        <span>01</span>
         <h2 id="technology-title">技术框架</h2>
       </div>
       <ul class="technology-list">
@@ -38,7 +46,6 @@
 
     <section class="case-section" aria-labelledby="entry-title">
       <div class="section-label">
-        <span>02</span>
         <h2 id="entry-title">演示入口</h2>
       </div>
       <div class="entry-list">
@@ -71,11 +78,19 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { nextTick } from 'vue'
 import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
+import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
+import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
+import {
+  getProjectTransitionName,
+  restoreCatalogPosition,
+  runSharedViewTransition,
+  waitForProjectImage,
+} from '@/utils/catalogMotion'
 
 const props = defineProps({
   project: {
@@ -84,11 +99,7 @@ const props = defineProps({
   },
 })
 
-const projectThemeStyle = computed(() => ({
-  '--project-accent': props.project.theme?.accent ?? 'var(--brand)',
-  '--project-surface': props.project.theme?.surface ?? 'var(--surface)',
-  '--project-ink': props.project.theme?.ink ?? 'var(--ink)',
-}))
+const router = useRouter()
 
 const sides = [
   {
@@ -102,6 +113,30 @@ const sides = [
     description: '面向运营人员的数据、内容与业务流程管理。',
   },
 ]
+
+async function returnToCatalog(event) {
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    (typeof event.button === 'number' && event.button !== 0)
+  ) {
+    return
+  }
+
+  event.preventDefault()
+  const savedScrollY = readCatalogMemory().scrollY
+  rememberCatalogState({ returnSlug: props.project.slug })
+
+  await runSharedViewTransition(async () => {
+    await router.push({ name: 'projects' })
+    await nextTick()
+    restoreCatalogPosition(props.project.slug, savedScrollY)
+    await nextTick()
+    await waitForProjectImage(props.project.slug)
+  })
+}
 
 function formatDate(value) {
   return new Intl.DateTimeFormat('zh-CN', {
