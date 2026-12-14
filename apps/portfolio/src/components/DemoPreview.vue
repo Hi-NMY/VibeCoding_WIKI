@@ -1,0 +1,381 @@
+<template>
+  <section
+    ref="previewRoot"
+    class="preview-page"
+    :style="projectThemeStyle"
+    aria-labelledby="preview-title"
+  >
+    <div class="preview-theme-mark" aria-hidden="true"></div>
+    <div class="preview-heading">
+      <div>
+        <RouterLink class="back-link" :to="projectDetailPath(project.slug)">
+          <ArrowLeft :size="18" aria-hidden="true" />
+          返回项目案例
+        </RouterLink>
+        <p class="eyebrow">LIVE CASE PREVIEW</p>
+        <h1 id="preview-title">{{ project.title }}</h1>
+      </div>
+      <span class="sandbox-note">独立沙箱预览</span>
+    </div>
+
+    <div class="preview-toolbar">
+      <div class="side-switcher" aria-label="选择演示端">
+        <button
+          v-for="side in sides"
+          :key="side.key"
+          type="button"
+          :class="{ 'is-selected': currentSide === side.key }"
+          :aria-pressed="currentSide === side.key"
+          @click="selectSide(side.key)"
+        >
+          {{ side.label }}
+          <span v-if="!project[side.key].available">（暂未开放）</span>
+        </button>
+      </div>
+
+      <div class="preview-actions">
+        <button
+          v-if="currentSideConfig.resetSupported"
+          class="toolbar-button"
+          type="button"
+          :disabled="loadState !== 'loaded' || resetState === 'pending'"
+          :aria-describedby="`reset-status-${currentSide}`"
+          @click="requestReset"
+        >
+          <RotateCcw :size="17" aria-hidden="true" />
+          {{ resetState === 'pending' ? '正在重置' : '重置数据' }}
+        </button>
+        <p
+          v-else
+          :id="`reset-status-${currentSide}`"
+          class="reset-unavailable"
+          role="note"
+        >
+          当前演示不支持重置
+        </p>
+        <button
+          class="toolbar-button"
+          type="button"
+          :disabled="!iframeSrc"
+          @click="toggleFullscreen"
+        >
+          <Minimize2 v-if="isFullscreen" :size="17" aria-hidden="true" />
+          <Maximize2 v-else :size="17" aria-hidden="true" />
+          {{ isFullscreen ? '退出全屏' : '全屏预览' }}
+        </button>
+      </div>
+    </div>
+
+    <p
+      v-if="resetState === 'success' || resetState === 'failure'"
+      class="reset-feedback"
+      :class="`is-${resetState}`"
+      role="status"
+    >
+      {{ resetAnnouncement }}
+    </p>
+
+    <div ref="previewShell" class="preview-shell">
+      <div v-if="!project[currentSide].available" class="preview-state unavailable-preview">
+        <MonitorX :size="34" aria-hidden="true" />
+        <h2>{{ currentSideLabel }}演示暂未开放</h2>
+        <p>当前项目尚未发布这一端的演示，不会发起无效的应用请求。</p>
+        <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
+          查看项目详情
+        </RouterLink>
+      </div>
+
+      <div v-else-if="!iframeSrc" class="preview-state preview-request">
+        <Play :size="34" aria-hidden="true" />
+        <h2>准备打开{{ currentSideLabel }}</h2>
+        <p>演示应用会在你确认后按需加载。</p>
+        <button class="primary-button" type="button" @click="startPreview">
+          加载演示
+        </button>
+      </div>
+
+      <template v-else>
+        <iframe
+          ref="iframeRef"
+          :key="`${currentSide}-${reloadToken}`"
+          class="preview-frame"
+          :src="iframeSrc"
+          :title="`${project.title} ${currentSideLabel}演示`"
+          sandbox="allow-scripts allow-forms allow-downloads"
+          referrerpolicy="no-referrer"
+          @load="handleIframeLoad"
+          @error="showRuntimeFailure"
+        ></iframe>
+
+        <div v-if="loadState === 'loading'" class="preview-overlay" role="status" aria-live="polite">
+          <LoaderCircle class="spin" :size="26" aria-hidden="true" />
+          <span>正在加载演示</span>
+        </div>
+
+        <div v-else-if="loadState === 'failed'" class="preview-overlay failure-preview">
+          <CircleAlert :size="30" aria-hidden="true" />
+          <h2>演示运行失败</h2>
+          <p>{{ failureMessage || '演示未能正常启动，请重试或返回项目详情。' }}</p>
+          <div class="failure-actions">
+            <button class="primary-button" type="button" @click="retryPreview">
+              <RefreshCw :size="17" aria-hidden="true" />
+              重新加载
+            </button>
+            <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
+              返回项目详情
+            </RouterLink>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <p class="preview-disclosure">{{ project.mockNotice }}</p>
+    <p class="visually-hidden" aria-live="polite">{{ resetAnnouncement }}</p>
+  </section>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import {
+  ArrowLeft,
+  CircleAlert,
+  LoaderCircle,
+  Maximize2,
+  Minimize2,
+  MonitorX,
+  Play,
+  RefreshCw,
+  RotateCcw,
+} from '@lucide/vue'
+import { RouterLink } from 'vue-router'
+
+import {
+  PREVIEW_MESSAGE_TYPES,
+  createResetRequest,
+  parsePreviewMessage,
+} from '@/lib/previewMessages'
+import { getPreviewEntry } from '@/data/projects'
+import { projectDetailPath } from '@/router'
+
+const props = defineProps({
+  project: {
+    type: Object,
+    required: true,
+  },
+  initialSide: {
+    type: String,
+    default: 'front',
+  },
+  autoStart: {
+    type: Boolean,
+    default: false,
+  },
+})
+
+const sides = [
+  { key: 'front', label: '用户端' },
+  { key: 'admin', label: '管理端' },
+]
+
+const currentSide = ref(props.initialSide === 'admin' ? 'admin' : 'front')
+const iframeSrc = ref('')
+const iframeRef = ref(null)
+const previewRoot = ref(null)
+const loadState = ref('idle')
+const resetState = ref('idle')
+const resetAnnouncement = ref('')
+const activeResetRequestId = ref('')
+const failureMessage = ref('')
+const reloadToken = ref(0)
+const isFullscreen = ref(false)
+let resetTimeout
+
+const currentSideConfig = computed(() => props.project[currentSide.value])
+const projectThemeStyle = computed(() => ({
+  '--project-accent': props.project.theme?.accent ?? 'var(--brand)',
+  '--project-surface': props.project.theme?.surface ?? 'var(--surface)',
+  '--project-ink': props.project.theme?.ink ?? 'var(--ink)',
+}))
+const currentSideLabel = computed(
+  () => sides.find((side) => side.key === currentSide.value)?.label ?? '用户端',
+)
+
+function previewUrl() {
+  const entry = getPreviewEntry(props.project, currentSide.value)
+  if (!entry) {
+    return ''
+  }
+
+  const url = new URL(entry, window.location.origin)
+  url.searchParams.set('portfolioProject', props.project.slug)
+  url.searchParams.set('portfolioSide', currentSide.value)
+  url.searchParams.set('previewProtocol', '1')
+  return url.pathname + url.search + url.hash
+}
+
+function startPreview() {
+  if (!props.project[currentSide.value].available) {
+    iframeSrc.value = ''
+    return
+  }
+  iframeSrc.value = previewUrl()
+  loadState.value = 'loading'
+  resetState.value = 'idle'
+  failureMessage.value = ''
+}
+
+function stopPreview() {
+  iframeSrc.value = ''
+  loadState.value = 'idle'
+  resetState.value = 'idle'
+  resetAnnouncement.value = ''
+  activeResetRequestId.value = ''
+  failureMessage.value = ''
+  clearTimeout(resetTimeout)
+}
+
+function selectSide(side) {
+  if (side === currentSide.value) {
+    return
+  }
+
+  const shouldReload = Boolean(iframeSrc.value)
+  stopPreview()
+  currentSide.value = side
+  if (shouldReload && props.project[side].available) {
+    startPreview()
+  }
+}
+
+function handleIframeLoad() {
+  if (loadState.value === 'loading') {
+    loadState.value = 'loaded'
+  }
+}
+
+function showRuntimeFailure(message = '') {
+  failureMessage.value = message
+  loadState.value = 'failed'
+  resetState.value = 'failure'
+}
+
+function retryPreview() {
+  reloadToken.value += 1
+  loadState.value = 'loading'
+  failureMessage.value = ''
+  resetState.value = 'idle'
+}
+
+function requestReset() {
+  const iframeWindow = iframeRef.value?.contentWindow
+  if (!iframeWindow) {
+    showRuntimeFailure('演示尚未加载完成，无法重置数据。')
+    return
+  }
+
+  const requestId =
+    globalThis.crypto?.randomUUID?.() ??
+    `reset-${Date.now()}-${Math.random().toString(16).slice(2)}`
+
+  try {
+    activeResetRequestId.value = requestId
+    iframeWindow.postMessage(
+      createResetRequest({
+        projectSlug: props.project.slug,
+        side: currentSide.value,
+        requestId,
+      }),
+      '*',
+    )
+    resetState.value = 'pending'
+    resetAnnouncement.value = '已发送重置请求。'
+    clearTimeout(resetTimeout)
+    resetTimeout = setTimeout(() => {
+      if (resetState.value === 'pending') {
+        resetState.value = 'failure'
+        resetAnnouncement.value = '重置请求超时，请重试。'
+        activeResetRequestId.value = ''
+      }
+    }, 5000)
+  } catch {
+    resetState.value = 'failure'
+    resetAnnouncement.value = '重置请求发送失败，请重试。'
+  }
+}
+
+function handlePreviewMessage(event) {
+  if (!iframeRef.value?.contentWindow || event.source !== iframeRef.value.contentWindow) {
+    return
+  }
+
+  const message = parsePreviewMessage(event.data)
+  if (
+    !message ||
+    message.projectSlug !== props.project.slug ||
+    message.side !== currentSide.value
+  ) {
+    return
+  }
+
+  if (message.type === PREVIEW_MESSAGE_TYPES.RUNTIME_ERROR) {
+    showRuntimeFailure(message.message)
+    return
+  }
+
+  if (message.type !== PREVIEW_MESSAGE_TYPES.RESET_ACK) {
+    return
+  }
+
+  if (message.requestId !== activeResetRequestId.value) {
+    return
+  }
+
+  clearTimeout(resetTimeout)
+  resetState.value = message.ok ? 'success' : 'failure'
+  resetAnnouncement.value = message.ok
+    ? '演示数据已重置。'
+    : message.message || '演示数据重置失败，请重试。'
+  activeResetRequestId.value = ''
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await previewRoot.value?.requestFullscreen()
+    }
+  } catch {
+    resetAnnouncement.value = '无法切换全屏模式。'
+  }
+}
+
+function syncFullscreenState() {
+  isFullscreen.value = document.fullscreenElement === previewRoot.value
+}
+
+function handleKeydown(event) {
+  if (event.key === 'Escape' && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {})
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('message', handlePreviewMessage)
+  window.addEventListener('keydown', handleKeydown)
+  document.addEventListener('fullscreenchange', syncFullscreenState)
+  if (props.autoStart && props.project[currentSide.value].available) {
+    startPreview()
+  }
+})
+
+onBeforeUnmount(() => {
+  stopPreview()
+  window.removeEventListener('message', handlePreviewMessage)
+  window.removeEventListener('keydown', handleKeydown)
+  document.removeEventListener('fullscreenchange', syncFullscreenState)
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {})
+  }
+})
+</script>
