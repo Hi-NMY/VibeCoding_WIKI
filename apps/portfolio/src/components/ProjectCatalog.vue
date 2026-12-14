@@ -1,143 +1,211 @@
 <template>
-  <section class="catalog-page" aria-labelledby="catalog-title">
-    <div class="page-heading">
-      <div>
-        <p class="eyebrow">PORTFOLIO INDEX</p>
-        <h1 id="catalog-title">项目作品</h1>
-        <p class="page-lead">
-          浏览已完成的项目案例，查看业务范围、技术框架和可用的用户端或管理端演示。
-        </p>
+  <div
+    class="catalog-shell"
+    :class="{ 'is-first-entry': firstEntry, 'is-profile-open': profileOpen }"
+  >
+    <aside class="control-rail" aria-label="项目筛选与作者信息">
+      <div class="rail-topline">
+        <a class="rail-brand" href="/projects" @click.prevent="goToCatalog">
+          <span class="rail-brand-mark" aria-hidden="true">VCW</span>
+          <span>VibeCoding WIKI</span>
+        </a>
+        <button
+          class="mobile-filter-toggle"
+          type="button"
+          aria-controls="rail-search-panel"
+          :aria-expanded="railExpanded"
+          @click="railExpanded = !railExpanded"
+        >
+          <SlidersHorizontal :size="17" aria-hidden="true" />
+          筛选
+        </button>
       </div>
-      <p class="result-count" aria-live="polite">{{ filteredProjects.length }} 个项目</p>
-    </div>
 
-    <div class="mock-notice">
-      <strong>在线演示说明</strong>
-      <span>{{ PORTFOLIO_MOCK_NOTICE }}</span>
-    </div>
-
-    <div class="catalog-filter-bar">
       <button
-        class="filter-toggle"
+        class="author-entry"
         type="button"
-        aria-controls="project-filters"
-        :aria-expanded="filtersOpen"
-        @click="filtersOpen = !filtersOpen"
+        aria-haspopup="dialog"
+        :aria-expanded="profileOpen"
+        aria-controls="author-profile-dialog"
+        @click="profileOpen = true"
       >
-        <SlidersHorizontal :size="17" aria-hidden="true" />
-        筛选
-        <span v-if="activeFilterCount">{{ activeFilterCount }}</span>
-      </button>
-      <p aria-live="polite">
-        {{ hasFilters ? `当前显示 ${filteredProjects.length} 个项目` : '全部确认项目' }}
-      </p>
-    </div>
-
-    <form id="project-filters" v-show="filtersOpen" class="filter-panel" @submit.prevent>
-      <label class="search-field">
-        <span>搜索项目</span>
-        <span class="input-shell">
-          <Search :size="18" aria-hidden="true" />
-          <input v-model="search" type="search" placeholder="输入项目标题" autocomplete="off" />
+        <img :src="portfolioAuthor.avatar" alt="" width="42" height="42" />
+        <span class="author-entry-copy">
+          <strong>{{ portfolioAuthor.account }}</strong>
+          <small>{{ portfolioAuthor.role }}</small>
         </span>
-      </label>
-
-      <label>
-        <span>业务类型</span>
-        <select v-model="businessType">
-          <option value="">全部业务</option>
-          <option v-for="type in businessTypes" :key="type" :value="type">{{ type }}</option>
-        </select>
-      </label>
-
-      <label>
-        <span>技术框架</span>
-        <select v-model="framework">
-          <option value="">全部框架</option>
-          <option v-for="item in frameworks" :key="item" :value="item">{{ item }}</option>
-        </select>
-      </label>
-
-      <label>
-        <span>预览端</span>
-        <select v-model="previewSide">
-          <option value="">全部端</option>
-          <option value="front">用户端</option>
-          <option value="admin">管理端</option>
-          <option value="both">双端</option>
-        </select>
-      </label>
-
-      <button class="clear-button" type="button" :disabled="!hasFilters" @click="clearFilters">
-        <RotateCcw :size="17" aria-hidden="true" />
-        清除筛选
+        <ChevronRight :size="18" aria-hidden="true" />
       </button>
-    </form>
 
-    <div v-if="filteredProjects.length" class="catalog-grid">
-      <article
-        v-for="(project, index) in filteredProjects"
-        :key="project.slug"
-        class="project-card"
-        :data-project-slug="project.slug"
-        :style="projectThemeStyle(project)"
+      <div id="rail-search-panel" class="rail-content" :class="{ 'is-open': railExpanded }">
+        <header class="rail-heading">
+          <p>作品目录</p>
+          <h1>找到适合你的项目界面</h1>
+          <span>先看真实页面，再判断业务与实现范围。</span>
+        </header>
+
+        <form class="rail-filters" @submit.prevent>
+          <label class="rail-field">
+            <span>搜索项目</span>
+            <span class="rail-input-shell">
+              <Search :size="17" aria-hidden="true" />
+              <input
+                :value="search"
+                type="search"
+                placeholder="输入项目标题"
+                autocomplete="off"
+                @input="setSearch(($event.target).value)"
+              />
+            </span>
+          </label>
+
+          <label class="rail-field">
+            <span>业务类型</span>
+            <select :value="businessType" @change="setBusinessType($event.target.value)">
+              <option value="">全部业务</option>
+              <option v-for="type in businessTypes" :key="type" :value="type">
+                {{ type }}
+              </option>
+            </select>
+          </label>
+
+          <label class="rail-field">
+            <span>技术框架</span>
+            <select :value="framework" @change="setFramework($event.target.value)">
+              <option value="">全部框架</option>
+              <option v-for="item in frameworks" :key="item" :value="item">
+                {{ item }}
+              </option>
+            </select>
+          </label>
+
+          <fieldset class="side-filter-field">
+            <legend>预览端</legend>
+            <div
+              class="side-filter"
+              :style="{ '--side-index': sideIndex }"
+              role="group"
+              aria-label="按预览端筛选"
+            >
+              <span class="side-filter-indicator" aria-hidden="true"></span>
+              <button
+                v-for="option in sideOptions"
+                :key="option.value || 'all'"
+                class="side-option"
+                type="button"
+                :aria-pressed="previewSide === option.value"
+                @click="setPreviewSide(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+          </fieldset>
+
+          <button
+            class="rail-clear-button"
+            type="button"
+            :disabled="!hasFilters"
+            @click="clearFilters"
+          >
+            <RotateCcw :size="15" aria-hidden="true" />
+            清除筛选
+          </button>
+        </form>
+
+        <div class="rail-note">
+          <strong>展示说明</strong>
+          <p>线上演示仅使用前端 mock 数据，不连接真实后端或支付服务。</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="waterfall-main">
+      <header class="waterfall-header">
+        <div>
+          <h2>项目界面</h2>
+          <p>真实 C 端首页作为展示样本，项目范围和演示入口放在打开后的详情中。</p>
+        </div>
+        <p class="result-summary" aria-live="polite">{{ resultSummary }}</p>
+      </header>
+
+      <TransitionGroup
+        v-if="filteredProjects.length"
+        name="project-flow"
+        tag="div"
+        class="project-waterfall"
+        data-motion="project-flow"
       >
-        <span class="project-accent" aria-hidden="true"></span>
-        <div class="project-card-main">
-          <div class="card-heading">
-            <p class="card-index">
-              CASE {{ String(index + 1).padStart(2, '0') }} / {{ project.updatedAt.slice(0, 4) }}
-            </p>
-            <h2>
-              <RouterLink :to="projectDetailPath(project.slug)">{{ project.title }}</RouterLink>
-            </h2>
-          </div>
+        <article
+          v-for="(project, index) in filteredProjects"
+          :key="project.slug"
+          class="project-sample"
+          :class="sampleRatioClass(index)"
+          :data-project-slug="project.slug"
+          :style="{ '--flow-order': index }"
+        >
+          <figure class="sample-screen">
+            <img
+              :src="getProjectScreenshot(project)"
+              :alt="project.screenshotAlt"
+              :data-project-slug="project.slug"
+              :style="sharedTransitionStyle(project.slug)"
+              :fetchpriority="index < 3 ? 'high' : 'auto'"
+              decoding="sync"
+            />
+          </figure>
 
-          <p class="card-summary">{{ project.summary }}</p>
-
-          <ul class="tag-list" aria-label="业务类型">
-            <li v-for="type in project.businessTypes" :key="type">{{ type }}</li>
-          </ul>
-
-          <div class="technology-row">
-            <span>技术栈</span>
-            <p>{{ project.frameworks.join(' · ') }}</p>
-          </div>
-        </div>
-
-        <div class="project-card-footer">
-          <div class="availability-group">
-            <SideAvailability label="用户端" :side="project.front" />
-            <SideAvailability label="管理端" :side="project.admin" />
-          </div>
-          <div class="card-meta">
-            <time :datetime="project.updatedAt">更新于 {{ formatDate(project.updatedAt) }}</time>
-            <RouterLink class="text-link" :to="projectDetailPath(project.slug)">
-              查看案例
+          <div class="sample-copy">
+            <h2>{{ project.title }}</h2>
+            <p class="sample-summary">{{ project.cardSummary }}</p>
+            <div class="sample-meta">
+              <span>{{ project.frameworkSummary }}</span>
+              <time :datetime="project.updatedAt">更新于 {{ formatDate(project.updatedAt) }}</time>
+            </div>
+            <a
+              class="project-open"
+              :href="projectDetailPath(project.slug)"
+              @click="openProject($event, project)"
+            >
+              查看项目
               <ArrowRight :size="17" aria-hidden="true" />
-            </RouterLink>
+            </a>
           </div>
-        </div>
-      </article>
-    </div>
+        </article>
+      </TransitionGroup>
 
-    <div v-else class="empty-state">
-      <Search :size="28" aria-hidden="true" />
-      <h2>没有匹配的项目</h2>
-      <p>调整搜索或筛选条件后重试。</p>
-      <button class="secondary-button" type="button" @click="clearFilters">查看全部项目</button>
-    </div>
-  </section>
+      <div v-else class="catalog-empty">
+        <h2>没有匹配的项目</h2>
+        <p>调整搜索或筛选条件后再试。</p>
+        <button class="secondary-button" type="button" @click="clearFilters">
+          查看全部项目
+        </button>
+      </div>
+    </main>
+
+    <AuthorProfilePanel
+      :open="profileOpen"
+      :author="portfolioAuthor"
+      @close="profileOpen = false"
+    />
+  </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight, RotateCcw, Search, SlidersHorizontal } from '@lucide/vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ArrowRight, ChevronRight, RotateCcw, Search, SlidersHorizontal } from '@lucide/vue'
+import { useRouter } from 'vue-router'
 
-import SideAvailability from '@/components/SideAvailability.vue'
-import { PORTFOLIO_MOCK_NOTICE, portfolioProjects } from '@/data/projects'
+import AuthorProfilePanel from '@/components/AuthorProfilePanel.vue'
+import { portfolioAuthor } from '@/data/author'
+import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
+import { getProjectScreenshot } from '@/data/projectScreenshots'
+import { portfolioProjects } from '@/data/projects'
 import { projectDetailPath } from '@/router'
+import {
+  getProjectTransitionName,
+  runSharedViewTransition,
+  waitForProjectImage,
+} from '@/utils/catalogMotion'
 
 const props = defineProps({
   projects: {
@@ -146,12 +214,27 @@ const props = defineProps({
   },
 })
 
-const search = ref('')
-const businessType = ref('')
-const framework = ref('')
-const previewSide = ref('')
-const filtersOpen = ref(true)
+const emit = defineEmits(['filters-change', 'project-open'])
+const router = useRouter()
+const memory = readCatalogMemory()
+
+const search = ref(memory.search)
+const businessType = ref(memory.businessType)
+const framework = ref(memory.framework)
+const previewSide = ref(memory.previewSide)
+const firstEntry = ref(!memory.hasEnteredCatalog)
+const transitioningSlug = ref(memory.returnSlug)
+const profileOpen = ref(false)
+const railExpanded = ref(true)
+
 let narrowViewportQuery
+
+const sideOptions = [
+  { value: '', label: '全部' },
+  { value: 'front', label: '用户端' },
+  { value: 'admin', label: '管理端' },
+  { value: 'both', label: '双端' },
+]
 
 const businessTypes = computed(() =>
   [...new Set(props.projects.flatMap((project) => project.businessTypes))].sort(),
@@ -162,12 +245,12 @@ const frameworks = computed(() =>
 const hasFilters = computed(
   () => Boolean(search.value || businessType.value || framework.value || previewSide.value),
 )
-const activeFilterCount = computed(
-  () =>
-    [search.value, businessType.value, framework.value, previewSide.value].filter(Boolean)
-      .length,
+const sideIndex = computed(() =>
+  Math.max(
+    0,
+    sideOptions.findIndex((option) => option.value === previewSide.value),
+  ),
 )
-
 const filteredProjects = computed(() => {
   const needle = search.value.trim().toLocaleLowerCase('zh-CN')
 
@@ -185,30 +268,113 @@ const filteredProjects = computed(() => {
     return matchesSearch && matchesBusiness && matchesFramework && matchesSide
   })
 })
+const resultSummary = computed(() =>
+  hasFilters.value
+    ? `显示 ${filteredProjects.value.length} 个项目`
+    : `共 ${props.projects.length} 个项目`,
+)
+
+function syncFilters() {
+  rememberCatalogState({
+    search: search.value,
+    businessType: businessType.value,
+    framework: framework.value,
+    previewSide: previewSide.value,
+  })
+  emit('filters-change', {
+    search: search.value,
+    businessType: businessType.value,
+    framework: framework.value,
+    previewSide: previewSide.value,
+  })
+}
+
+function setSearch(value) {
+  search.value = value
+  syncFilters()
+}
+
+function setBusinessType(value) {
+  businessType.value = value
+  syncFilters()
+}
+
+function setFramework(value) {
+  framework.value = value
+  syncFilters()
+}
+
+function setPreviewSide(value) {
+  previewSide.value = value
+  syncFilters()
+}
 
 function clearFilters() {
   search.value = ''
   businessType.value = ''
   framework.value = ''
   previewSide.value = ''
+  syncFilters()
 }
 
-function projectThemeStyle(project) {
-  return {
-    '--project-accent': project.theme?.accent ?? 'var(--brand)',
-    '--project-surface': project.theme?.surface ?? 'var(--surface)',
-    '--project-ink': project.theme?.ink ?? 'var(--ink)',
+function sampleRatioClass(index) {
+  return ['is-tall', 'is-wide', 'is-standard', 'is-tall'][index % 4]
+}
+
+function sharedTransitionStyle(slug) {
+  return transitioningSlug.value === slug
+    ? { viewTransitionName: getProjectTransitionName(slug) }
+    : undefined
+}
+
+async function openProject(event, project) {
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    (typeof event.button === 'number' && event.button !== 0)
+  ) {
+    return
+  }
+
+  event.preventDefault()
+  const scrollY = typeof window === 'undefined' ? 0 : window.scrollY
+  rememberCatalogState({
+    search: search.value,
+    businessType: businessType.value,
+    framework: framework.value,
+    previewSide: previewSide.value,
+    scrollY,
+    returnSlug: '',
+  })
+
+  transitioningSlug.value = project.slug
+  emit('project-open', project.slug)
+  await nextTick()
+
+  await runSharedViewTransition(async () => {
+    await router.push(projectDetailPath(project.slug))
+    await nextTick()
+    await waitForProjectImage(project.slug)
+  })
+}
+
+function goToCatalog() {
+  if (router.currentRoute.value.name !== 'projects') {
+    router.push({ name: 'projects' })
   }
 }
 
 function handleViewportChange(event) {
-  filtersOpen.value = !event.matches
+  railExpanded.value = !event.matches
 }
 
 onMounted(() => {
-  narrowViewportQuery = window.matchMedia?.('(max-width: 620px)')
+  rememberCatalogState({ hasEnteredCatalog: true })
+  narrowViewportQuery = window.matchMedia?.('(max-width: 900px)')
   if (narrowViewportQuery) {
-    filtersOpen.value = !narrowViewportQuery.matches
+    railExpanded.value = !narrowViewportQuery.matches
     narrowViewportQuery.addEventListener?.('change', handleViewportChange)
   }
 })
@@ -218,10 +384,6 @@ onBeforeUnmount(() => {
 })
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(`${value}T00:00:00Z`))
+  return value.replaceAll('-', '.')
 }
 </script>
