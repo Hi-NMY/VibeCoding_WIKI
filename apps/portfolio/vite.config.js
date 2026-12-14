@@ -1,5 +1,4 @@
 import { fileURLToPath, URL } from 'node:url'
-import { resolve } from 'path'
 
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
@@ -13,25 +12,12 @@ export default defineConfig({
   server: {
     port: 10011,
     host: '0.0.0.0',
-    allowedHosts: true, // 允许所有主机访问,dev环境
-    proxy: {
-      '/api': {
-        target: 'http://localhost:10086',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/base'),
-      },
-    },
+    allowedHosts: true,
   },
   resolve: {
-    alias: [
-      // {
-      //   '@': fileURLToPath(new URL('./src', import.meta.url))
-      // },
-      {
-        find: '@',
-        replacement: resolve(__dirname, './src'),
-      },
-    ],
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
     extensions: ['.ts', '.js'],
   },
   css: {

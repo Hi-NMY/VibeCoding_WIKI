@@ -1,0 +1,192 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+
+import DemoPreview from '../apps/portfolio/src/components/DemoPreview.vue'
+import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+
+const RouterLinkStub = {
+  props: ['to'],
+  template: '<a :data-to="String(to)"><slot /></a>',
+}
+
+const sourceProject = portfolioProjects.find(
+  (project) => project.slug === 'pet-toy-store',
+)
+const availableProject = {
+  ...sourceProject,
+  front: {
+    available: true,
+    entryPath: '/demos/pet-toy-store/front/',
+    resetSupported: true,
+  },
+  admin: {
+    available: true,
+    entryPath: '/demos/pet-toy-store/admin/',
+    resetSupported: true,
+  },
+}
+
+const wrappers = []
+
+function mountPreview(project = availableProject, options = {}) {
+  const wrapper = mount(DemoPreview, {
+    props: {
+      project,
+      initialSide: options.initialSide ?? 'front',
+      autoStart: options.autoStart ?? false,
+    },
+    global: {
+      stubs: { RouterLink: RouterLinkStub },
+    },
+    attachTo: document.body,
+  })
+  wrappers.push(wrapper)
+  return wrapper
+}
+
+afterEach(() => {
+  Object.defineProperty(document, 'fullscreenElement', {
+    configurable: true,
+    get: () => null,
+  })
+  while (wrappers.length) {
+    wrappers.pop().unmount()
+  }
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+describe('demo preview host', () => {
+  it('does not create an iframe before the visitor requests it', async () => {
+    const wrapper = mountPreview()
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.text()).toContain('演示应用会在你确认后按需加载')
+
+    await wrapper.find('.primary-button').trigger('click')
+    const iframe = wrapper.find('iframe')
+    expect(iframe.exists()).toBe(true)
+    expect(iframe.attributes('src')).toContain('/demos/pet-toy-store/front/')
+
+    wrapper.unmount()
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('mounts only one iframe while switching sides', async () => {
+    const wrapper = mountPreview(availableProject, { autoStart: true })
+    await nextTick()
+    await wrapper.find('iframe').trigger('load')
+    expect(wrapper.findAll('iframe')).toHaveLength(1)
+
+    await wrapper.findAll('.side-switcher button')[1].trigger('click')
+    expect(wrapper.findAll('iframe')).toHaveLength(1)
+    expect(wrapper.find('iframe').attributes('src')).toContain('/demos/pet-toy-store/admin/')
+  })
+
+  it('never assigns a source to an unavailable side', async () => {
+    const wrapper = mountPreview(
+      portfolioProjects.find((project) => project.slug === 'travel-gear-store'),
+    )
+
+    await wrapper.findAll('.side-switcher button')[1].trigger('click')
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.text()).toContain('管理端演示暂未开放')
+  })
+
+  it('shows loading and recoverable runtime failure states', async () => {
+    const wrapper = mountPreview(availableProject, { autoStart: true })
+    await nextTick()
+    expect(wrapper.text()).toContain('正在加载演示')
+
+    await wrapper.find('iframe').trigger('error')
+    expect(wrapper.text()).toContain('演示运行失败')
+    expect(wrapper.text()).toContain('重新加载')
+    expect(wrapper.text()).toContain('返回项目详情')
+
+    await wrapper.find('.failure-actions .primary-button').trigger('click')
+    expect(wrapper.text()).toContain('正在加载演示')
+  })
+
+  it('omits reset for unsupported demos and shows the assistive reason', () => {
+    const project = {
+      ...availableProject,
+      front: { ...availableProject.front, resetSupported: false },
+    }
+    const wrapper = mountPreview(project)
+
+    expect(wrapper.text()).toContain('当前演示不支持重置')
+    expect(wrapper.findAll('.toolbar-button').map((button) => button.text())).not.toContain(
+      '重置数据',
+    )
+  })
+
+  it('preserves side context while entering and exiting fullscreen', async () => {
+    let fullscreenElement = null
+    const requestFullscreen = vi.fn(async function () {
+      fullscreenElement = this
+      document.dispatchEvent(new Event('fullscreenchange'))
+    })
+    const exitFullscreen = vi.fn(async () => {
+      fullscreenElement = null
+      document.dispatchEvent(new Event('fullscreenchange'))
+    })
+
+    Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+      configurable: true,
+      value: requestFullscreen,
+    })
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    })
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => fullscreenElement,
+    })
+
+    const wrapper = mountPreview(availableProject, {
+      initialSide: 'admin',
+      autoStart: true,
+    })
+    await nextTick()
+    const fullscreenButton = wrapper
+      .findAll('.toolbar-button')
+      .find((button) => button.text().includes('全屏预览'))
+    await fullscreenButton.trigger('click')
+    await flushPromises()
+    expect(requestFullscreen).toHaveBeenCalledOnce()
+    expect(wrapper.text()).toContain('退出全屏')
+
+    await wrapper
+      .findAll('.toolbar-button')
+      .find((button) => button.text().includes('退出全屏'))
+      .trigger('click')
+    await flushPromises()
+    expect(exitFullscreen).toHaveBeenCalledOnce()
+    expect(wrapper.text()).toContain('全屏预览')
+    expect(wrapper.find('iframe').attributes('src')).toContain('/admin/')
+  })
+
+  it('uses Escape to exit fullscreen without changing preview context', async () => {
+    const exitFullscreen = vi.fn(async () => {})
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => document.body,
+    })
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    })
+
+    const wrapper = mountPreview(availableProject, {
+      initialSide: 'admin',
+      autoStart: true,
+    })
+    await nextTick()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+
+    expect(exitFullscreen).toHaveBeenCalledOnce()
+    expect(wrapper.find('iframe').attributes('src')).toContain('/admin/')
+  })
+})

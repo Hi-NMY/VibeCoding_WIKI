@@ -1,5 +1,5 @@
 <template>
-  <div style="color: red">hello</div>
+  <div class="placeholder-hello">hello</div>
 </template>
 
 <script setup></script>
