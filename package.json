@@ -44,7 +44,7 @@
     "vite-plugin-vue-setup-extend": "^0.4.0"
   },
   "json-comments": {
-    "tips": "Please install the JsonComments plugin to enable commenting functionality for JSON files, see: https://github.com/zhangfisher/json_comments_extension",
+    "tips": "Please install the JsonComments plugin to enable commenting functionality for JSON files,see: https://github.com/zhangfisher/json_comments_extension",
     "package.json": {
       "dependencies.sortablejs": "列表滑动排序",
       "dependencies.nprogress": "网页加载进度条",
