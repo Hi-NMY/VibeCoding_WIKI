@@ -10,6 +10,7 @@
     "packages/*"
   ],
   "scripts": {
+    "build": "npm run build:all",
     "dev": "npm run dev:portfolio",
     "dev:portfolio": "npm run dev --workspace @vibe-coding-wiki/portfolio",
     "dev:demo": "node tools/run-demo.mjs dev",
