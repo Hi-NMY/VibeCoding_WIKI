@@ -11,18 +11,20 @@
   ],
   "scripts": {
     "build": "npm run build:all",
-    "dev": "npm run dev:portfolio",
+    "dev": "node tools/dev-workspace.mjs",
     "dev:portfolio": "npm run dev --workspace @vibe-coding-wiki/portfolio",
     "dev:demo": "node tools/run-demo.mjs dev",
     "build:portfolio": "npm run build --workspace @vibe-coding-wiki/portfolio",
     "build:demo": "node tools/run-demo.mjs build",
     "build:mock-runtime": "npm run build --workspace @vibe-coding-wiki/mock-runtime",
-    "build:all": "npm run build --workspaces --if-present && npm run collect",
+    "build:all": "npm run build:mock-runtime && npm run build --workspaces --if-present && npm run collect",
     "collect": "node tools/build-workspace.mjs",
     "preview": "node tools/serve-spa.mjs",
     "test:unit": "npm run build:mock-runtime && vitest run",
     "test:browser": "playwright test --config tests/browser/playwright.config.js",
-    "test": "npm run test:unit && npm run test:browser",
+    "test:browser:dev": "node tools/run-dev-browser-tests.mjs",
+    "test:browser:static": "npm run build:all && playwright test --config tests/browser/static.playwright.config.js",
+    "test": "npm run test:unit && npm run test:browser && npm run test:browser:dev && npm run test:browser:static",
     "format": "prettier --write apps/portfolio/src packages/mock-runtime/src tools tests"
   },
   "engines": {

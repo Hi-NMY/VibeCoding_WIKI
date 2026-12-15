@@ -95,35 +95,79 @@
       </div>
 
       <template v-else>
-        <iframe
-          ref="iframeRef"
-          :key="`${currentSide}-${reloadToken}`"
-          class="preview-frame"
-          :src="iframeSrc"
-          :title="`${project.title} ${currentSideLabel}演示`"
-          sandbox="allow-scripts allow-forms allow-downloads"
-          referrerpolicy="no-referrer"
-          @load="handleIframeLoad"
-          @error="showRuntimeFailure"
-        ></iframe>
+        <div ref="previewStage" class="preview-stage">
+          <div
+            class="preview-canvas"
+            :style="{ '--preview-scale': previewScale }"
+            data-logical-width="2560"
+            data-logical-height="1440"
+          >
+            <iframe
+              ref="iframeRef"
+              :key="`${currentSide}-${reloadToken}`"
+              class="preview-frame"
+              :src="iframeSrc"
+              :title="`${project.title} ${currentSideLabel}演示`"
+              width="2560"
+              height="1440"
+              sandbox="allow-scripts allow-forms allow-downloads allow-same-origin"
+              referrerpolicy="no-referrer"
+              @load="handleIframeLoad"
+              @error="showRuntimeFailure"
+            ></iframe>
+          </div>
 
-        <div v-if="loadState === 'loading'" class="preview-overlay" role="status" aria-live="polite">
-          <LoaderCircle class="spin" :size="26" aria-hidden="true" />
-          <span>正在加载演示</span>
-        </div>
+          <div
+            v-if="loadState === 'loading'"
+            class="preview-overlay"
+            role="status"
+            aria-live="polite"
+          >
+            <LoaderCircle class="spin" :size="26" aria-hidden="true" />
+            <span>正在加载演示</span>
+          </div>
 
-        <div v-else-if="loadState === 'failed'" class="preview-overlay failure-preview">
-          <CircleAlert :size="30" aria-hidden="true" />
-          <h2>演示运行失败</h2>
-          <p>{{ failureMessage || '演示未能正常启动，请重试或返回项目详情。' }}</p>
-          <div class="failure-actions">
-            <button class="primary-button" type="button" @click="retryPreview">
-              <RefreshCw :size="17" aria-hidden="true" />
-              重新加载
+          <div v-else-if="loadState === 'failed'" class="preview-overlay failure-preview">
+            <CircleAlert :size="30" aria-hidden="true" />
+            <h2>演示运行失败</h2>
+            <p>{{ failureMessage || '演示未能正常启动，请重试或返回项目详情。' }}</p>
+            <div class="failure-actions">
+              <button class="primary-button" type="button" @click="retryPreview">
+                <RefreshCw :size="17" aria-hidden="true" />
+                重新加载
+              </button>
+              <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
+                返回项目详情
+              </RouterLink>
+            </div>
+          </div>
+
+          <div class="preview-fullscreen-controls" aria-label="全屏演示控制">
+            <button
+              v-if="currentSideConfig.resetSupported"
+              class="fullscreen-control-button"
+              type="button"
+              :disabled="loadState !== 'loaded' || resetState === 'pending'"
+              @click="requestReset"
+            >
+              <RotateCcw :size="16" aria-hidden="true" />
+              {{ resetState === 'pending' ? '正在重置' : '重置数据' }}
             </button>
-            <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
-              返回项目详情
-            </RouterLink>
+            <button
+              class="fullscreen-control-button"
+              type="button"
+              @click="toggleFullscreen"
+            >
+              <Minimize2 :size="16" aria-hidden="true" />
+              退出全屏
+            </button>
+            <span
+              v-if="resetState === 'success' || resetState === 'failure'"
+              class="fullscreen-reset-feedback"
+              aria-live="polite"
+            >
+              {{ resetAnnouncement }}
+            </span>
           </div>
         </div>
       </template>
@@ -135,7 +179,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ArrowLeft,
   CircleAlert,
@@ -176,11 +220,15 @@ const sides = [
   { key: 'front', label: '用户端' },
   { key: 'admin', label: '管理端' },
 ]
+const LOGICAL_CANVAS_WIDTH = 2560
+const LOGICAL_CANVAS_HEIGHT = 1440
 
 const currentSide = ref(props.initialSide === 'admin' ? 'admin' : 'front')
 const iframeSrc = ref('')
 const iframeRef = ref(null)
 const previewRoot = ref(null)
+const previewStage = ref(null)
+const previewScale = ref(1)
 const loadState = ref('idle')
 const resetState = ref('idle')
 const resetAnnouncement = ref('')
@@ -189,6 +237,7 @@ const failureMessage = ref('')
 const reloadToken = ref(0)
 const isFullscreen = ref(false)
 let resetTimeout
+let resizeObserver
 
 const currentSideConfig = computed(() => props.project[currentSide.value])
 const projectThemeStyle = computed(() => ({
@@ -264,6 +313,37 @@ function retryPreview() {
   loadState.value = 'loading'
   failureMessage.value = ''
   resetState.value = 'idle'
+}
+
+function syncCanvasScale() {
+  const stage = previewStage.value
+  if (!stage) {
+    previewScale.value = 1
+    return
+  }
+  const { width, height } = stage.getBoundingClientRect()
+  if (!width || !height) {
+    return
+  }
+  previewScale.value = Math.min(
+    width / LOGICAL_CANVAS_WIDTH,
+    height / LOGICAL_CANVAS_HEIGHT,
+  )
+}
+
+function observePreviewStage(stage) {
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+  if (!stage) {
+    previewScale.value = 1
+    return
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(syncCanvasScale)
+    resizeObserver.observe(stage)
+  }
+  syncCanvasScale()
 }
 
 function requestReset() {
@@ -343,7 +423,7 @@ async function toggleFullscreen() {
     if (document.fullscreenElement) {
       await document.exitFullscreen()
     } else {
-      await previewRoot.value?.requestFullscreen()
+      await previewStage.value?.requestFullscreen()
     }
   } catch {
     resetAnnouncement.value = '无法切换全屏模式。'
@@ -351,18 +431,26 @@ async function toggleFullscreen() {
 }
 
 function syncFullscreenState() {
-  isFullscreen.value = document.fullscreenElement === previewRoot.value
+  isFullscreen.value = document.fullscreenElement === previewStage.value
+  globalThis.requestAnimationFrame?.(syncCanvasScale)
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Escape' && document.fullscreenElement) {
+  if (
+    event.key === 'Escape' &&
+    previewStage.value &&
+    document.fullscreenElement === previewStage.value
+  ) {
     document.exitFullscreen().catch(() => {})
   }
 }
 
+watch(previewStage, observePreviewStage, { flush: 'post' })
+
 onMounted(() => {
   window.addEventListener('message', handlePreviewMessage)
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('resize', syncCanvasScale)
   document.addEventListener('fullscreenchange', syncFullscreenState)
   if (props.autoStart && props.project[currentSide.value].available) {
     startPreview()
@@ -373,8 +461,10 @@ onBeforeUnmount(() => {
   stopPreview()
   window.removeEventListener('message', handlePreviewMessage)
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('resize', syncCanvasScale)
   document.removeEventListener('fullscreenchange', syncFullscreenState)
-  if (document.fullscreenElement) {
+  resizeObserver?.disconnect()
+  if (previewStage.value && document.fullscreenElement === previewStage.value) {
     document.exitFullscreen().catch(() => {})
   }
 })

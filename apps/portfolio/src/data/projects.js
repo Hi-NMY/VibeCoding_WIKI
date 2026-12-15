@@ -119,8 +119,16 @@ export const portfolioProjects = Object.freeze([
       surface: '#F4F0E6',
       ink: '#253645',
     },
-    front: unavailableSide(),
-    admin: unavailableSide(),
+    front: {
+      available: true,
+      entryPath: '/demos/pet-toy-store/front/',
+      resetSupported: true,
+    },
+    admin: {
+      available: true,
+      entryPath: '/demos/pet-toy-store/admin/',
+      resetSupported: true,
+    },
     mockNotice: PORTFOLIO_MOCK_NOTICE,
   },
   {
