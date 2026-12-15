@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import "tw-animate-css";
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -57,6 +57,15 @@
   --brand-soft: #dce5ff;
   --warning: #2c5dff;
   --radius: 0px;
+  --motion-fast: 120ms;
+  --motion-feedback: 160ms;
+  --motion-exit: 150ms;
+  --motion-enter: 240ms;
+  --motion-panel-enter: 300ms;
+  --motion-panel-exit: 180ms;
+  --motion-shared: 340ms;
+  --ease-signal-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-signal-in: cubic-bezier(0.4, 0, 1, 1);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -139,8 +148,7 @@
     margin: 0;
     background: var(--canvas);
     color: var(--ink);
-    font-family:
-      Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }
@@ -695,10 +703,17 @@ h1 {
   margin-bottom: 30px;
   color: var(--ink-soft);
   font-size: 0.86rem;
+  transition:
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-signal-out);
 }
 
 .back-link:hover {
   color: var(--brand-strong);
+}
+
+.back-link:active {
+  transform: translateX(-2px);
 }
 
 .case-heading {
@@ -1057,7 +1072,7 @@ h1 {
 }
 
 .is-first-entry .control-rail {
-  animation: rail-enter 240ms cubic-bezier(0.2, 0.72, 0.2, 1) both;
+  animation: rail-enter 260ms var(--ease-signal-out) backwards;
 }
 
 .rail-topline {
@@ -1103,6 +1118,14 @@ h1 {
   color: var(--canvas);
   font-size: 12px;
   font-weight: 650;
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-signal-out);
+}
+
+.mobile-filter-toggle:active {
+  transform: scale(0.98);
 }
 
 .author-entry {
@@ -1118,9 +1141,9 @@ h1 {
   color: var(--canvas);
   text-align: left;
   transition:
-    border-color 160ms ease,
-    background-color 160ms ease,
-    transform 160ms ease;
+    border-color var(--motion-feedback) ease,
+    background-color var(--motion-feedback) ease,
+    transform var(--motion-feedback) var(--ease-signal-out);
 }
 
 .author-entry:hover {
@@ -1129,7 +1152,7 @@ h1 {
 }
 
 .author-entry:active {
-  transform: translateX(2px);
+  transform: translateY(1px);
 }
 
 .author-entry:focus-visible,
@@ -1312,7 +1335,7 @@ h1 {
   background: var(--selected);
   box-shadow: none;
   transform: translateX(calc(var(--side-index) * 100%));
-  transition: transform 200ms cubic-bezier(0.2, 0.72, 0.2, 1);
+  transition: transform 180ms var(--ease-signal-out);
 }
 
 .side-option {
@@ -1325,7 +1348,13 @@ h1 {
   background: transparent;
   color: #b5bec7;
   font-size: 11px;
-  transition: color 160ms ease;
+  transition:
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-signal-out);
+}
+
+.side-option:active {
+  transform: scale(0.97);
 }
 
 .side-option[aria-pressed='true'] {
@@ -1354,6 +1383,11 @@ h1 {
   color: var(--selected);
   font-size: 11px;
   font-weight: 650;
+  transition: transform var(--motion-fast) var(--ease-signal-out);
+}
+
+.rail-clear-button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .rail-clear-button:disabled {
@@ -1432,6 +1466,10 @@ h1 {
   column-gap: clamp(18px, 1.5vw, 24px);
 }
 
+.waterfall-stage {
+  min-width: 0;
+}
+
 .project-sample {
   min-width: 0;
   break-inside: avoid;
@@ -1440,29 +1478,35 @@ h1 {
   border-top: 1px solid rgb(23 26 31 / 64%);
   background: var(--surface);
   transform-origin: 50% 30%;
-  transition: transform 160ms ease;
+  transition:
+    transform var(--motion-feedback) var(--ease-signal-out),
+    background-color var(--motion-feedback) ease;
 }
 
-.project-sample:hover {
+.project-sample:hover,
+.project-sample:focus-within {
   transform: translateY(-2px);
+  background: color-mix(in srgb, var(--surface) 92%, white);
 }
 
 .is-first-entry .project-sample {
-  animation: sample-enter 280ms cubic-bezier(0.2, 0.72, 0.2, 1)
-    calc(60ms + var(--flow-order) * 36ms) both;
+  animation: sample-enter 220ms var(--ease-signal-out) calc(40ms + var(--flow-order) * 24ms)
+    backwards;
 }
 
 .project-flow-enter-active {
   transition:
-    opacity 220ms cubic-bezier(0.2, 0.72, 0.2, 1),
-    transform 260ms cubic-bezier(0.2, 0.72, 0.2, 1);
-  transition-delay: calc(var(--flow-order) * 24ms);
+    opacity 180ms var(--ease-signal-out),
+    transform var(--motion-enter) var(--ease-signal-out);
+  transition-delay: calc(var(--flow-order) * 20ms);
+  will-change: opacity, transform;
 }
 
 .project-flow-leave-active {
   transition:
-    opacity 150ms cubic-bezier(0.4, 0, 1, 1),
-    transform 150ms cubic-bezier(0.4, 0, 1, 1);
+    opacity var(--motion-exit) var(--ease-signal-in),
+    transform var(--motion-exit) var(--ease-signal-in);
+  will-change: opacity, transform;
 }
 
 .project-flow-enter-from {
@@ -1472,11 +1516,28 @@ h1 {
 
 .project-flow-leave-to {
   opacity: 0;
-  transform: scale(0.98);
+  transform: translateY(-4px) scale(0.992);
 }
 
-.project-flow-move {
-  transition: transform 280ms cubic-bezier(0.2, 0.72, 0.2, 1);
+.project-layout-reset {
+  transition: none !important;
+}
+
+.project-flow-reflow {
+  transition:
+    transform 220ms var(--ease-signal-out),
+    opacity 140ms ease;
+  will-change: transform;
+}
+
+.catalog-empty-enter-active,
+.catalog-empty-leave-active {
+  transition: opacity var(--motion-fast) ease;
+}
+
+.catalog-empty-enter-from,
+.catalog-empty-leave-to {
+  opacity: 0;
 }
 
 .sample-screen {
@@ -1561,10 +1622,10 @@ h1 {
   font-size: 12px;
   font-weight: 700;
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
+    background-color var(--motion-feedback) ease,
+    border-color var(--motion-feedback) ease,
+    color var(--motion-feedback) ease,
+    transform var(--motion-fast) var(--ease-signal-out);
 }
 
 .project-open:hover {
@@ -1574,7 +1635,7 @@ h1 {
 }
 
 .project-open:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.985);
 }
 
 .project-open:focus-visible {
@@ -1606,11 +1667,13 @@ h1 {
   inset: 0;
   visibility: hidden;
   pointer-events: none;
+  transition: visibility 0s linear var(--motion-panel-exit);
 }
 
 .author-layer.is-open {
   visibility: visible;
   pointer-events: auto;
+  transition-delay: 0s;
 }
 
 .author-scrim {
@@ -1619,11 +1682,14 @@ h1 {
   border: 0;
   background: rgb(23 26 31 / 42%);
   opacity: 0;
-  transition: opacity 220ms ease;
+  transition: opacity var(--motion-exit) var(--ease-signal-in);
 }
 
 .author-layer.is-open .author-scrim {
   opacity: 1;
+  transition:
+    opacity var(--motion-feedback) ease,
+    background-color var(--motion-feedback) ease;
 }
 
 .author-panel {
@@ -1638,12 +1704,19 @@ h1 {
   border-radius: 0;
   background: var(--canvas);
   box-shadow: 12px 0 30px rgb(23 26 31 / 12%);
-  transform: translateX(-105%);
-  transition: transform 340ms cubic-bezier(0.2, 0.72, 0.2, 1);
+  opacity: 0;
+  transform: translate3d(-104%, 0, 0);
+  transition:
+    transform var(--motion-panel-exit) var(--ease-signal-in),
+    opacity var(--motion-fast) ease;
 }
 
 .author-layer.is-open .author-panel {
-  transform: translateX(0);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--motion-panel-enter) var(--ease-signal-out),
+    opacity 180ms ease;
 }
 
 .author-panel-header {
@@ -1681,12 +1754,21 @@ h1 {
   border-radius: 0;
   background: var(--surface);
   color: var(--ink);
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    color var(--motion-fast) ease,
+    transform var(--motion-fast) var(--ease-signal-out);
 }
 
 .author-panel-close:hover {
   border-color: var(--brand);
   background: var(--selected);
   color: var(--brand-strong);
+}
+
+.author-panel-close:active {
+  transform: scale(0.96);
 }
 
 .author-panel-close:focus-visible {
@@ -1918,15 +2000,41 @@ h1 {
   view-transition-class: project-shot;
 }
 
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
+::view-transition-new(root) {
+  animation: none;
+  opacity: 1;
+}
+
 ::view-transition-group(.project-shot) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.2, 0.72, 0.2, 1);
+  animation-duration: var(--motion-shared);
+  animation-timing-function: var(--ease-signal-out);
 }
 
 ::view-transition-old(.project-shot),
 ::view-transition-new(.project-shot) {
+  width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center;
+}
+
+::view-transition-old(.project-shot) {
+  animation-duration: var(--motion-exit);
+  animation-timing-function: var(--ease-signal-in);
+}
+
+::view-transition-new(.project-shot) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-signal-out);
 }
 
 @keyframes rail-enter {
@@ -1969,13 +2077,8 @@ h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  html {
+    scroll-behavior: auto;
   }
 }
 
@@ -2307,11 +2410,11 @@ h1 {
     border-right: 0;
     border-radius: 0;
     box-shadow: 0 -12px 30px rgb(23 26 31 / 14%);
-    transform: translateY(105%);
+    transform: translate3d(0, 105%, 0);
   }
 
   .author-layer.is-open .author-panel {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 
   .case-lead {
@@ -2365,30 +2468,59 @@ h1 {
 
 @media (prefers-reduced-motion: reduce) {
   .is-first-entry .control-rail,
-  .is-first-entry .project-sample {
+  .is-first-entry .project-sample,
+  .spin {
     animation: none !important;
   }
 
+  .project-sample:hover,
+  .project-sample:focus-within,
+  .project-open:active,
+  .author-entry:active,
+  .mobile-filter-toggle:active,
+  .side-option:active,
+  .rail-clear-button:active:not(:disabled),
+  .back-link:active,
+  .author-panel-close:active {
+    transform: none;
+  }
+
   .project-flow-enter-active,
-  .project-flow-leave-active,
+  .project-flow-leave-active {
+    transition: opacity 120ms linear !important;
+  }
+
   .project-flow-move,
-  .side-filter-indicator,
-  .author-scrim,
-  .author-panel,
-  .sample-screen img {
+  .project-flow-reflow,
+  .side-filter-indicator {
     transition: none !important;
   }
 
   .project-flow-enter-from,
   .project-flow-leave-to {
-    opacity: 1;
     transform: none;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-delay: 0ms !important;
-    transition-delay: 0ms !important;
+  .author-layer {
+    transition: visibility 0s linear 150ms !important;
+  }
+
+  .author-layer.is-open {
+    transition-delay: 0s !important;
+  }
+
+  .author-scrim {
+    transition: opacity 150ms ease !important;
+  }
+
+  .author-panel {
+    opacity: 0;
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  .author-layer.is-open .author-panel {
+    opacity: 1;
+    transform: none !important;
   }
 }

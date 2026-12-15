@@ -1,9 +1,11 @@
 <template>
   <div
+    ref="layer"
     class="author-layer"
     :class="{ 'is-open': open }"
-    :aria-hidden="open ? 'false' : 'true'"
+    :aria-hidden="layerExposed ? 'false' : 'true'"
     @keydown="handleKeydown"
+    @transitionend="handleLayerTransitionEnd"
   >
     <button
       class="author-scrim"
@@ -20,7 +22,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="author-panel-title"
-      :inert="open ? null : ''"
+      :inert="panelInert ? '' : null"
     >
       <header class="author-panel-header">
         <div>
@@ -53,12 +55,7 @@
         </div>
       </div>
 
-      <a
-        class="author-github-link"
-        :href="author.githubUrl"
-        target="_blank"
-        rel="noreferrer"
-      >
+      <a class="author-github-link" :href="author.githubUrl" target="_blank" rel="noreferrer">
         <span>GitHub 公开账号</span>
         <strong>{{ author.account }}</strong>
         <ExternalLink :size="17" aria-hidden="true" />
@@ -77,16 +74,12 @@
           <h3 id="author-facts-title">待补充资料</h3>
           <span>可替换占位</span>
         </div>
-        <p class="author-section-note">
-          以下内容尚未由公开账号确认，标签不是个人事实。
-        </p>
+        <p class="author-section-note">以下内容尚未由公开账号确认，标签不是个人事实。</p>
         <dl class="author-fact-list">
           <div v-for="row in fieldRows" :key="row.key" class="author-fact-row">
             <dt>{{ row.label }}</dt>
             <dd :class="{ 'is-pending': row.pending }">
-              <span v-if="row.pending" :aria-label="`${row.label}待补充，尚未提供`">
-                待补充
-              </span>
+              <span v-if="row.pending" :aria-label="`${row.label}待补充，尚未提供`"> 待补充 </span>
               <template v-else>{{ row.value }}</template>
             </dd>
           </div>
@@ -115,11 +108,30 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
+const layer = ref(null)
 const panel = ref(null)
 const closeButton = ref(null)
+const layerExposed = ref(props.open)
+const panelInert = ref(!props.open)
 const fieldRows = computed(() => getAuthorFieldRows(props.author))
 let previouslyFocused = null
 let previousBodyOverflow = ''
+let previousBodyPaddingRight = ''
+let closeFallback
+let closeSequence = 0
+
+function lockPageScroll() {
+  previousBodyOverflow = document.body.style.overflow
+  previousBodyPaddingRight = document.body.style.paddingRight
+
+  const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+  if (scrollbarWidth > 0) {
+    const currentPadding = Number.parseFloat(window.getComputedStyle(document.body).paddingRight)
+    document.body.style.paddingRight = `${(currentPadding || 0) + scrollbarWidth}px`
+  }
+
+  document.body.style.overflow = 'hidden'
+}
 
 function restorePageState() {
   if (typeof document === 'undefined') {
@@ -127,6 +139,7 @@ function restorePageState() {
   }
 
   document.body.style.overflow = previousBodyOverflow
+  document.body.style.paddingRight = previousBodyPaddingRight
 }
 
 function focusableElements() {
@@ -174,6 +187,29 @@ function emitClose() {
   emit('close')
 }
 
+function finishClose(sequence) {
+  if (props.open || sequence !== closeSequence) {
+    return
+  }
+
+  clearTimeout(closeFallback)
+  layerExposed.value = false
+  panelInert.value = true
+  restorePageState()
+
+  const focusTarget = previouslyFocused
+  previouslyFocused = null
+  nextTick().then(() => focusTarget?.focus?.())
+}
+
+function handleLayerTransitionEnd(event) {
+  if (props.open || event.target !== layer.value || event.propertyName !== 'visibility') {
+    return
+  }
+
+  finishClose(closeSequence)
+}
+
 watch(
   () => props.open,
   async (isOpen) => {
@@ -182,19 +218,27 @@ watch(
     }
 
     if (isOpen) {
-      previouslyFocused = document.activeElement
-      previousBodyOverflow = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
+      closeSequence += 1
+      clearTimeout(closeFallback)
+      if (!layerExposed.value) {
+        previouslyFocused = document.activeElement
+        lockPageScroll()
+      }
+      layerExposed.value = true
+      panelInert.value = false
       await nextTick()
       closeButton.value?.focus()
       return
     }
 
-    restorePageState()
     await nextTick()
-    previouslyFocused?.focus?.()
+    const sequence = ++closeSequence
+    closeFallback = setTimeout(() => finishClose(sequence), 260)
   },
 )
 
-onBeforeUnmount(restorePageState)
+onBeforeUnmount(() => {
+  clearTimeout(closeFallback)
+  restorePageState()
+})
 </script>

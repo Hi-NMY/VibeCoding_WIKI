@@ -54,7 +54,7 @@
                 type="search"
                 placeholder="输入项目标题"
                 autocomplete="off"
-                @input="setSearch(($event.target).value)"
+                @input="setSearch($event.target.value)"
               />
             </span>
           </label>
@@ -128,57 +128,64 @@
         <p class="result-summary" aria-live="polite">{{ resultSummary }}</p>
       </header>
 
-      <TransitionGroup
-        v-if="filteredProjects.length"
-        name="project-flow"
-        tag="div"
-        class="project-waterfall"
-        data-motion="project-flow"
-      >
-        <article
-          v-for="(project, index) in filteredProjects"
-          :key="project.slug"
-          class="project-sample"
-          :data-project-slug="project.slug"
-          :style="{ '--flow-order': index }"
+      <div ref="waterfall" class="waterfall-stage">
+        <TransitionGroup
+          name="project-flow"
+          move-class="project-layout-reset"
+          tag="div"
+          class="project-waterfall"
+          data-motion="project-flow"
+          @after-leave="scheduleProjectReflow"
+          @after-enter="scheduleProjectReflow"
         >
-          <figure class="sample-screen" data-preview-ratio="16:10">
-            <img
-              :src="getProjectScreenshot(project)"
-              :alt="project.screenshotAlt"
-              :data-project-slug="project.slug"
-              :style="sharedTransitionStyle(project.slug)"
-              :fetchpriority="index < 3 ? 'high' : 'auto'"
-              decoding="sync"
-            />
-          </figure>
+          <article
+            v-for="(project, index) in filteredProjects"
+            :key="project.slug"
+            class="project-sample"
+            :data-project-slug="project.slug"
+            :style="{ '--flow-order': index }"
+            @transitionend="handleProjectTransitionEnd"
+          >
+            <figure class="sample-screen" data-preview-ratio="16:10">
+              <img
+                :src="getProjectScreenshot(project)"
+                :alt="project.screenshotAlt"
+                :data-project-slug="project.slug"
+                :style="sharedTransitionStyle(project.slug)"
+                :fetchpriority="index < 3 ? 'high' : 'auto'"
+                decoding="sync"
+              />
+            </figure>
 
-          <div class="sample-copy">
-            <h2>{{ project.title }}</h2>
-            <p class="sample-summary">{{ project.cardSummary }}</p>
-            <div class="sample-meta">
-              <span>{{ project.frameworkSummary }}</span>
-              <time :datetime="project.updatedAt">更新于 {{ formatDate(project.updatedAt) }}</time>
+            <div class="sample-copy">
+              <h2>{{ project.title }}</h2>
+              <p class="sample-summary">{{ project.cardSummary }}</p>
+              <div class="sample-meta">
+                <span>{{ project.frameworkSummary }}</span>
+                <time :datetime="project.updatedAt"
+                  >更新于 {{ formatDate(project.updatedAt) }}</time
+                >
+              </div>
+              <a
+                class="project-open"
+                :href="projectDetailPath(project.slug)"
+                @click="openProject($event, project)"
+              >
+                查看项目
+                <ArrowRight :size="17" aria-hidden="true" />
+              </a>
             </div>
-            <a
-              class="project-open"
-              :href="projectDetailPath(project.slug)"
-              @click="openProject($event, project)"
-            >
-              查看项目
-              <ArrowRight :size="17" aria-hidden="true" />
-            </a>
-          </div>
-        </article>
-      </TransitionGroup>
-
-      <div v-else class="catalog-empty">
-        <h2>没有匹配的项目</h2>
-        <p>调整搜索或筛选条件后再试。</p>
-        <button class="secondary-button" type="button" @click="clearFilters">
-          查看全部项目
-        </button>
+          </article>
+        </TransitionGroup>
       </div>
+
+      <Transition name="catalog-empty">
+        <div v-if="!filteredProjects.length" class="catalog-empty">
+          <h2>没有匹配的项目</h2>
+          <p>调整搜索或筛选条件后再试。</p>
+          <button class="secondary-button" type="button" @click="clearFilters">查看全部项目</button>
+        </div>
+      </Transition>
     </main>
 
     <AuthorProfilePanel
@@ -190,7 +197,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import { ArrowRight, ChevronRight, RotateCcw, Search, SlidersHorizontal } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 
@@ -225,8 +232,12 @@ const firstEntry = ref(!memory.hasEnteredCatalog)
 const transitioningSlug = ref(memory.returnSlug)
 const profileOpen = ref(false)
 const railExpanded = ref(true)
+const waterfall = ref(null)
 
 let narrowViewportQuery
+let catalogActive = true
+let pendingProjectRects = new Map()
+let reflowFrame = 0
 
 const sideOptions = [
   { value: '', label: '全部' },
@@ -241,8 +252,8 @@ const businessTypes = computed(() =>
 const frameworks = computed(() =>
   [...new Set(props.projects.flatMap((project) => project.frameworks))].sort(),
 )
-const hasFilters = computed(
-  () => Boolean(search.value || businessType.value || framework.value || previewSide.value),
+const hasFilters = computed(() =>
+  Boolean(search.value || businessType.value || framework.value || previewSide.value),
 )
 const sideIndex = computed(() =>
   Math.max(
@@ -289,26 +300,31 @@ function syncFilters() {
 }
 
 function setSearch(value) {
+  captureProjectRects()
   search.value = value
   syncFilters()
 }
 
 function setBusinessType(value) {
+  captureProjectRects()
   businessType.value = value
   syncFilters()
 }
 
 function setFramework(value) {
+  captureProjectRects()
   framework.value = value
   syncFilters()
 }
 
 function setPreviewSide(value) {
+  captureProjectRects()
   previewSide.value = value
   syncFilters()
 }
 
 function clearFilters() {
+  captureProjectRects()
   search.value = ''
   businessType.value = ''
   framework.value = ''
@@ -353,6 +369,7 @@ async function openProject(event, project) {
     await nextTick()
     await waitForProjectImage(project.slug)
   })
+  document.querySelector('#case-title')?.focus?.({ preventScroll: true })
 }
 
 function goToCatalog() {
@@ -372,11 +389,150 @@ onMounted(() => {
     railExpanded.value = !narrowViewportQuery.matches
     narrowViewportQuery.addEventListener?.('change', handleViewportChange)
   }
+
+  nextTick().then(releaseFirstEntryMotion)
 })
 
+onUpdated(scheduleProjectReflow)
+
 onBeforeUnmount(() => {
+  catalogActive = false
+  cancelAnimationFrame(reflowFrame)
   narrowViewportQuery?.removeEventListener?.('change', handleViewportChange)
 })
+
+function releaseFirstEntryMotion() {
+  if (!firstEntry.value) {
+    return
+  }
+
+  const animatedElements = document.querySelectorAll(
+    '.is-first-entry .control-rail, .is-first-entry .project-sample',
+  )
+  const animations = Array.from(animatedElements).flatMap(
+    (element) => element.getAnimations?.() ?? [],
+  )
+
+  if (!animations.length) {
+    firstEntry.value = false
+    return
+  }
+
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+    if (catalogActive) {
+      firstEntry.value = false
+    }
+  })
+}
+
+function captureProjectRects() {
+  const root = waterfall.value
+  if (!root) {
+    return
+  }
+
+  cancelAnimationFrame(reflowFrame)
+  pendingProjectRects = new Map(
+    Array.from(root.querySelectorAll('.project-sample')).map((card) => [
+      card.dataset.projectSlug,
+      card.getBoundingClientRect(),
+    ]),
+  )
+}
+
+function scheduleProjectReflow() {
+  cancelAnimationFrame(reflowFrame)
+  reflowFrame = requestAnimationFrame(() => {
+    const root = waterfall.value
+    if (!root || !pendingProjectRects.size) {
+      pendingProjectRects.clear()
+      return
+    }
+
+    if (root.querySelector('.project-flow-leave-active, .project-flow-enter-active')) {
+      return
+    }
+
+    animateProjectReflow(root)
+  })
+}
+
+function animateProjectReflow(root) {
+  const cards = Array.from(
+    root.querySelectorAll(
+      '.project-sample:not(.project-flow-leave-active):not(.project-flow-enter-active)',
+    ),
+  )
+
+  for (const card of cards) {
+    card.classList.remove('project-flow-reflow')
+    card.style.removeProperty('transform')
+    card.style.removeProperty('transition')
+    card.style.removeProperty('opacity')
+  }
+
+  const finalRects = new Map(
+    cards.map((card) => [card.dataset.projectSlug, card.getBoundingClientRect()]),
+  )
+  const movingCards = []
+  const lateralCards = []
+  for (const card of cards) {
+    const previous = pendingProjectRects.get(card.dataset.projectSlug)
+    const next = finalRects.get(card.dataset.projectSlug)
+    if (!previous || !next) {
+      continue
+    }
+
+    const offsetX = previous.left - next.left
+    const offsetY = previous.top - next.top
+    if (Math.abs(offsetX) > 0.5) {
+      lateralCards.push(card)
+      card.style.transition = 'none'
+      card.style.opacity = '0'
+      card.style.transform = 'translate3d(0, 4px, 0)'
+      continue
+    }
+
+    if (Math.abs(offsetY) <= 0.5) {
+      continue
+    }
+
+    movingCards.push(card)
+    card.style.transition = 'none'
+    card.style.transform = `translate3d(0, ${offsetY}px, 0)`
+  }
+
+  pendingProjectRects = new Map()
+  if (!movingCards.length && !lateralCards.length) {
+    return
+  }
+
+  void root.offsetWidth
+  for (const card of movingCards) {
+    card.classList.add('project-flow-reflow')
+    card.style.removeProperty('transition')
+    card.style.transform = ''
+  }
+  for (const card of lateralCards) {
+    card.classList.add('project-flow-reflow', 'project-flow-reflow--lateral')
+    card.style.removeProperty('transition')
+    card.style.removeProperty('opacity')
+    card.style.transform = ''
+  }
+}
+
+function handleProjectTransitionEnd(event) {
+  if (
+    event.target !== event.currentTarget ||
+    event.propertyName !== 'transform' ||
+    !event.currentTarget.classList.contains('project-flow-reflow')
+  ) {
+    return
+  }
+
+  event.currentTarget.classList.remove('project-flow-reflow')
+  event.currentTarget.classList.remove('project-flow-reflow--lateral')
+}
 
 function formatDate(value) {
   return value.replaceAll('-', '.')
