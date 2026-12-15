@@ -139,11 +139,10 @@
           v-for="(project, index) in filteredProjects"
           :key="project.slug"
           class="project-sample"
-          :class="sampleRatioClass(index)"
           :data-project-slug="project.slug"
           :style="{ '--flow-order': index }"
         >
-          <figure class="sample-screen">
+          <figure class="sample-screen" data-preview-ratio="16:10">
             <img
               :src="getProjectScreenshot(project)"
               :alt="project.screenshotAlt"
@@ -315,10 +314,6 @@ function clearFilters() {
   framework.value = ''
   previewSide.value = ''
   syncFilters()
-}
-
-function sampleRatioClass(index) {
-  return ['is-tall', 'is-wide', 'is-standard', 'is-tall'][index % 4]
 }
 
 function sharedTransitionStyle(slug) {
