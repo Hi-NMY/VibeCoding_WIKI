@@ -8,6 +8,7 @@ const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.js',
+  testIgnore: /(?:static|dev)-pet-toy\.spec\.js/,
   fullyParallel: false,
   workers: 1,
   use: {

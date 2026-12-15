@@ -11,6 +11,7 @@ export interface MockHandlerContext<TState extends Record<string, unknown>> {
   request: Request
   state: TState
   url: URL
+  params: Record<string, string>
 }
 
 export interface MockHandler<TState extends Record<string, unknown> = Record<string, unknown>> {
@@ -30,6 +31,14 @@ export interface MockResponse {
 export interface InstallMockRuntimeOptions<TState extends Record<string, unknown>> {
   handlers: MockHandler<TState>[]
   seed?: TState
+  storage?: MockStorage
+  persistenceKey?: string
+}
+
+export interface MockStorage {
+  getItem: (key: string) => string | null
+  setItem: (key: string, value: string) => void
+  removeItem?: (key: string) => void
 }
 
 export interface MockRuntime<TState extends Record<string, unknown>> {
@@ -38,11 +47,65 @@ export interface MockRuntime<TState extends Record<string, unknown>> {
   uninstall: () => void
 }
 
+export interface InstallPreviewResetBridgeOptions<
+  TState extends Record<string, unknown>,
+> {
+  runtime: MockRuntime<TState>
+  projectSlug: string
+  side: 'front' | 'admin'
+  target?: PreviewMessageWindow
+  clearSession?: () => void | Promise<void>
+  reloadOnReset?: boolean
+}
+
+export interface PreviewMessageWindow {
+  addEventListener: (
+    type: 'message',
+    listener: (event: { data: unknown; source: unknown }) => void,
+  ) => void
+  removeEventListener: (
+    type: 'message',
+    listener: (event: { data: unknown; source: unknown }) => void,
+  ) => void
+  parent: { postMessage: (message: unknown, targetOrigin: string) => void }
+  location: { reload: () => void }
+  setTimeout: (callback: () => void, timeout: number) => unknown
+}
+
+export interface PreviewResetBridge {
+  uninstall: () => void
+}
+
 const runtimes = new WeakSet<object>()
 let activeRuntime: MockRuntime<Record<string, unknown>> | null = null
 
 function cloneState<TState extends Record<string, unknown>>(state: TState): TState {
   return structuredClone(state)
+}
+
+function matchHandlerPath(
+  pattern: string,
+  pathname: string,
+): Record<string, string> | null {
+  const patternParts = pattern.split('/').filter(Boolean)
+  const pathParts = pathname.split('/').filter(Boolean)
+  if (patternParts.length !== pathParts.length) {
+    return null
+  }
+
+  const params: Record<string, string> = {}
+  for (let index = 0; index < patternParts.length; index += 1) {
+    const expected = patternParts[index]
+    const actual = pathParts[index]
+    if (expected.startsWith(':')) {
+      params[expected.slice(1)] = decodeURIComponent(actual)
+      continue
+    }
+    if (expected !== actual) {
+      return null
+    }
+  }
+  return params
 }
 
 function toResponse(result: Response | MockResponse | void): Response {
@@ -73,12 +136,45 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
   options: InstallMockRuntimeOptions<TState>,
 ): MockRuntime<TState> {
   const initialSeed = cloneState(options.seed ?? ({} as TState))
-  let state = cloneState(initialSeed)
+  const persistenceKey = options.persistenceKey
+  const storage = options.storage
+
+  function readPersistedState(): TState | null {
+    if (!persistenceKey || !storage) {
+      return null
+    }
+    try {
+      const persisted = storage.getItem(persistenceKey)
+      if (!persisted) {
+        return null
+      }
+      const parsed = JSON.parse(persisted)
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as TState)
+        : null
+    } catch {
+      return null
+    }
+  }
+
+  function persistState(): void {
+    if (!persistenceKey || !storage) {
+      return
+    }
+    try {
+      storage.setItem(persistenceKey, JSON.stringify(state))
+    } catch {
+      // Browsers may reject storage writes in private or restricted contexts.
+    }
+  }
+
+  let state = readPersistedState() ?? cloneState(initialSeed)
   const previousFetch = globalThis.fetch
 
   const runtime: MockRuntime<TState> = {
     reset() {
       state = cloneState(initialSeed)
+      persistState()
     },
     getState() {
       return state
@@ -108,16 +204,26 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
         : new Request(requestUrl, init)
     const url = new URL(request.url)
     const method = request.method.toUpperCase()
-    const handler = options.handlers.find(
-      (candidate) =>
-        candidate.method.toUpperCase() === method && candidate.path === url.pathname,
-    )
+    let handler: MockHandler<TState> | undefined
+    let params: Record<string, string> = {}
+    for (const candidate of options.handlers) {
+      if (candidate.method.toUpperCase() !== method) {
+        continue
+      }
+      const matched = matchHandlerPath(candidate.path, url.pathname)
+      if (matched) {
+        handler = candidate
+        params = matched
+        break
+      }
+    }
 
     if (!handler) {
       return toResponse()
     }
 
-    const result = await handler.handle({ request, state, url })
+    const result = await handler.handle({ request, state, url, params })
+    persistState()
     return toResponse(result)
   }
 
@@ -131,4 +237,71 @@ export function resetMockState(
   runtime: MockRuntime<Record<string, unknown>> | null = activeRuntime,
 ): void {
   runtime?.reset()
+}
+
+export function installPreviewResetBridge<
+  TState extends Record<string, unknown>,
+>(
+  options: InstallPreviewResetBridgeOptions<TState>,
+): PreviewResetBridge {
+  const target =
+    options.target ??
+    (globalThis.window as unknown as PreviewMessageWindow | undefined)
+  if (!target) {
+    return { uninstall() {} }
+  }
+
+  const handleMessage = async (event: { data: unknown; source: unknown }) => {
+    if (event.source !== target.parent || !event.data || typeof event.data !== 'object') {
+      return
+    }
+    const message = event.data as Record<string, unknown>
+    if (
+      message.type !== 'portfolio:preview:reset' ||
+      message.version !== 1 ||
+      message.projectSlug !== options.projectSlug ||
+      message.side !== options.side ||
+      typeof message.requestId !== 'string' ||
+      message.requestId.length === 0
+    ) {
+      return
+    }
+
+    let ok = true
+    let detail = ''
+    try {
+      options.runtime.reset()
+      if (options.clearSession) {
+        await options.clearSession()
+      }
+    } catch (error) {
+      ok = false
+      detail =
+        error instanceof Error ? error.message : 'Preview state reset failed'
+    }
+
+    target.parent.postMessage(
+      {
+        type: 'portfolio:preview:reset-ack',
+        version: 1,
+        requestId: message.requestId,
+        projectSlug: options.projectSlug,
+        side: options.side,
+        ok,
+        message: detail,
+      },
+      '*',
+    )
+
+    if (ok && options.reloadOnReset) {
+      target.setTimeout(() => target.location.reload(), 0)
+    }
+  }
+
+  target.addEventListener('message', handleMessage)
+  return {
+    uninstall() {
+      target.removeEventListener('message', handleMessage)
+    },
+  }
 }

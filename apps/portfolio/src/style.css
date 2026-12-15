@@ -953,34 +953,102 @@ h1 {
 .preview-shell {
   position: relative;
   display: grid;
-  min-height: min(72vh, 920px);
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
   place-items: center;
   overflow: hidden;
   border: 1px solid color-mix(in oklch, var(--project-ink) 14%, transparent);
   background: color-mix(in oklch, var(--project-surface) 84%, var(--canvas));
 }
 
-.preview-page:fullscreen {
+.preview-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #18242d;
+}
+
+.preview-stage:fullscreen {
   width: 100vw;
-  min-height: 100vh;
-  padding: 18px;
-  overflow: auto;
-  background: var(--canvas);
+  height: 100vh;
+  background: #11191f;
+}
+
+.preview-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2560px;
+  height: 1440px;
+  transform: translate(-50%, -50%) scale(var(--preview-scale, 1));
+  transform-origin: center;
 }
 
 .preview-frame {
-  width: 100%;
-  height: min(72vh, 920px);
+  display: block;
+  width: 2560px;
+  height: 1440px;
   border: 0;
   background: white;
 }
 
-.preview-page:fullscreen .preview-shell {
-  min-height: calc(100vh - 250px);
+.preview-fullscreen-controls {
+  position: absolute;
+  z-index: 3;
+  top: 18px;
+  right: 18px;
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: calc(100vw - 36px);
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(24, 36, 45, 0.9);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
 }
 
-.preview-page:fullscreen .preview-frame {
-  height: calc(100vh - 250px);
+.preview-stage:fullscreen .preview-fullscreen-controls {
+  display: flex;
+}
+
+.fullscreen-control-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #fff;
+  color: #17242d;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.fullscreen-control-button:hover:not(:disabled) {
+  border-color: var(--project-accent);
+}
+
+.fullscreen-control-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.fullscreen-reset-feedback {
+  flex-basis: 100%;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--project-ink);
+  font-size: 0.72rem;
+  text-align: right;
 }
 
 .preview-state,
@@ -2157,12 +2225,7 @@ h1 {
   }
 
   .preview-shell {
-    min-height: 55vh;
-  }
-
-  .preview-frame {
-    min-height: 55vh;
-    height: 55vh;
+    min-height: 0;
   }
 }
 

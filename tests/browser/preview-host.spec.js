@@ -18,15 +18,17 @@ test('preview host keeps context across control and keyboard fullscreen exits', 
   expect(initialSource).toContain('/preview-fixture-demo.html')
   expect(initialSource).toContain('portfolioSide=front')
 
+  const toolbar = page.locator('.preview-toolbar')
+  const fullscreenControls = page.locator('.preview-fullscreen-controls')
   await page.getByRole('button', { name: '全屏预览' }).click()
-  await expect(page.getByRole('button', { name: '退出全屏' })).toBeVisible()
-  await page.getByRole('button', { name: '退出全屏' }).click()
-  await expect(page.getByRole('button', { name: '全屏预览' })).toBeVisible()
+  await expect(fullscreenControls.getByRole('button', { name: '退出全屏' })).toBeVisible()
+  await fullscreenControls.getByRole('button', { name: '退出全屏' }).click()
+  await expect(toolbar.getByRole('button', { name: '全屏预览' })).toBeVisible()
 
   await page.getByRole('button', { name: '全屏预览' }).click()
-  await expect(page.getByRole('button', { name: '退出全屏' })).toBeVisible()
+  await expect(fullscreenControls.getByRole('button', { name: '退出全屏' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: '全屏预览' })).toBeVisible()
+  await expect(toolbar.getByRole('button', { name: '全屏预览' })).toBeVisible()
 
   await expect(frame).toHaveAttribute('src', initialSource)
   expect(consoleErrors).toEqual([])
@@ -39,7 +41,7 @@ test('versioned reset request is acknowledged and reflected in the host', async 
   await page.getByRole('button', { name: '加载演示' }).click()
   await expect(page.locator('iframe')).toBeVisible()
 
-  await page.getByRole('button', { name: '重置数据' }).click()
+  await page.locator('.preview-toolbar').getByRole('button', { name: '重置数据' }).click()
   await expect(page.getByRole('status').filter({ hasText: '演示数据已重置' })).toBeVisible()
 })
 

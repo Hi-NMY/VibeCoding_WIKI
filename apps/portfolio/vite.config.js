@@ -6,9 +6,19 @@ import { defineConfig } from 'vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import vueSetupExtend from 'vite-plugin-vue-setup-extend'
 
+import { createDemoPreviewPlugin } from '../../tools/demo-preview-middleware.mjs'
+
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), vueDevTools(), vueSetupExtend()],
+  plugins: [
+    createDemoPreviewPlugin({ workspaceRoot: repoRoot }),
+    vue(),
+    tailwindcss(),
+    vueDevTools(),
+    vueSetupExtend(),
+  ],
   server: {
     port: 10011,
     host: '0.0.0.0',

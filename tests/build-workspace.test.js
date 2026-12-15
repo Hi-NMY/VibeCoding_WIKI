@@ -91,6 +91,34 @@ describe('workspace build collector', () => {
     ).toThrow('build is missing')
   })
 
+  it('collects the pet toy front and admin demos once at their declared entries', () => {
+    const root = fixtureWorkspace()
+    const project = portfolioProjects.find((item) => item.slug === 'pet-toy-store')
+    for (const side of ['front', 'admin']) {
+      const output = join(root, 'demos', project.slug, side, 'dist')
+      mkdirSync(output, { recursive: true })
+      writeFileSync(join(output, 'index.html'), `<div>${side}</div>`)
+    }
+
+    const result = collectWorkspaceBuild({
+      workspaceRoot: root,
+      outputDir: join(root, 'dist'),
+      portfolioOutput: join(root, 'apps/portfolio/dist'),
+      projects: [project],
+    })
+
+    expect(result.demoCount).toBe(2)
+    expect(
+      existsSync(join(root, 'dist/demos/pet-toy-store/front/index.html')),
+    ).toBe(true)
+    expect(
+      existsSync(join(root, 'dist/demos/pet-toy-store/admin/index.html')),
+    ).toBe(true)
+    expect(
+      existsSync(join(root, 'dist/demos/pet-toy-store/front/front/index.html')),
+    ).toBe(false)
+  })
+
   it('rejects duplicate or unsafe deployment paths', () => {
     const root = fixtureWorkspace()
     const project = availableProject()

@@ -49,6 +49,34 @@ describe('project manifest validation', () => {
     )
   })
 
+  it('declares only the two isolated pet toy demos as available and reset-capable', () => {
+    const available = portfolioProjects.flatMap((project) =>
+      ['front', 'admin']
+        .filter((side) => project[side].available)
+        .map((side) => ({
+          slug: project.slug,
+          side,
+          entryPath: project[side].entryPath,
+          resetSupported: project[side].resetSupported,
+        })),
+    )
+
+    expect(available).toEqual([
+      {
+        slug: 'pet-toy-store',
+        side: 'front',
+        entryPath: '/demos/pet-toy-store/front/',
+        resetSupported: true,
+      },
+      {
+        slug: 'pet-toy-store',
+        side: 'admin',
+        entryPath: '/demos/pet-toy-store/admin/',
+        resetSupported: true,
+      },
+    ])
+  })
+
   it('accepts a complete project with an available side', () => {
     expect(() => validateProjects([availableProject()])).not.toThrow()
   })

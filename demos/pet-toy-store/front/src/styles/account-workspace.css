@@ -1,0 +1,517 @@
+.aw-toolbar {
+  align-items: flex-end;
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+}
+
+.aw-toolbar-copy p {
+  color: var(--coral-ink);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin: 0 0 6px;
+}
+
+.aw-toolbar-copy h2 {
+  font-size: clamp(28px, 2vw, 38px);
+  letter-spacing: -1.5px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.aw-toolbar-copy > span {
+  color: var(--muted-ink);
+  display: block;
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+
+.aw-toolbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aw-button,
+.aw-icon-button {
+  align-items: center;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 900;
+  justify-content: center;
+  text-decoration: none;
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.aw-button {
+  border-radius: 8px;
+  font-size: 12px;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.aw-button.primary {
+  background: var(--ink);
+  color: #fff;
+}
+
+.aw-button.primary:hover {
+  box-shadow: 0 9px 22px rgba(37, 54, 69, 0.16);
+  transform: translateY(-1px);
+}
+
+.aw-button.soft {
+  background: #fffdf8;
+  color: var(--ink);
+}
+
+.aw-button.danger {
+  background: var(--coral-ink);
+  color: #fff;
+}
+
+.aw-button.text {
+  background: transparent;
+  color: var(--ink);
+  padding-inline: 7px;
+}
+
+.aw-button:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.aw-icon-button {
+  background: #fffdf8;
+  border-radius: 50%;
+  color: var(--muted-ink);
+  height: 40px;
+  width: 40px;
+}
+
+.aw-icon-button:hover {
+  color: var(--ink);
+}
+
+.aw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.aw-tab {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+}
+
+.aw-tab span {
+  align-items: center;
+  background: var(--canvas);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 11px;
+  height: 20px;
+  justify-content: center;
+  min-width: 20px;
+  padding-inline: 5px;
+}
+
+.aw-tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.aw-tab.active span {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.aw-panel {
+  background: #fffdf8;
+  border-radius: 16px;
+  min-width: 0;
+  padding: 22px;
+}
+
+.aw-panel-head {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  padding-bottom: 15px;
+}
+
+.aw-panel-head p {
+  color: var(--coral-ink);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin: 0 0 5px;
+}
+
+.aw-panel-head h3 {
+  font-size: 22px;
+  margin: 0;
+}
+
+.aw-panel-head > span,
+.aw-panel-head > small {
+  color: var(--muted-ink);
+  font-size: 11px;
+}
+
+.aw-empty {
+  align-items: center;
+  background: #fffdf8;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 360px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.aw-empty-icon {
+  align-items: center;
+  background: var(--sun);
+  border-radius: 50%;
+  display: flex;
+  height: 76px;
+  justify-content: center;
+  width: 76px;
+}
+
+.aw-empty h3 {
+  font-size: 27px;
+  margin: 21px 0 7px;
+}
+
+.aw-empty p {
+  color: var(--muted-ink);
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.aw-empty .aw-button {
+  margin-top: 20px;
+}
+
+.aw-drawer-layer,
+.aw-modal-layer {
+  inset: 0;
+  position: fixed;
+  z-index: 140;
+}
+
+.aw-backdrop {
+  background: rgba(24, 37, 46, 0.5);
+  border: 0;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+}
+
+.aw-drawer-panel {
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 500px;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: min(94vw, 500px);
+}
+
+.aw-drawer-header {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  padding: 22px;
+}
+
+.aw-drawer-header p {
+  color: var(--coral-ink);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin: 0 0 5px;
+}
+
+.aw-drawer-header h2 {
+  font-size: 28px;
+  margin: 0;
+}
+
+.aw-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px;
+}
+
+.aw-drawer-footer {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: 1fr 1fr;
+  padding: 16px 22px 22px;
+}
+
+.aw-form-grid {
+  display: grid;
+  gap: 15px;
+}
+
+.aw-form-grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.aw-field {
+  color: var(--ink);
+  display: block;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.aw-field > span {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.aw-field input,
+.aw-field textarea {
+  background: #fffdf8;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  min-height: 50px;
+  padding: 0 13px;
+  width: 100%;
+}
+
+.aw-field textarea {
+  min-height: 112px;
+  padding-block: 12px;
+  resize: vertical;
+}
+
+.aw-field input:focus,
+.aw-field textarea:focus {
+  border-color: var(--mint);
+  outline: 0;
+}
+
+.aw-field input::placeholder,
+.aw-field textarea::placeholder {
+  color: #52616a;
+  opacity: 1;
+}
+
+.aw-field.has-error input,
+.aw-field.has-error textarea {
+  border-color: var(--coral-ink);
+}
+
+.aw-field small {
+  color: var(--coral-ink);
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.aw-field em {
+  color: var(--muted-ink);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+  margin-left: 5px;
+}
+
+.aw-choice-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.aw-choice {
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  min-height: 38px;
+  padding: 0 13px;
+}
+
+.aw-choice.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.aw-modal-panel {
+  background: #fffdf8;
+  border-radius: 18px;
+  left: 50%;
+  max-width: 470px;
+  padding: 30px;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 40px);
+}
+
+.aw-modal-icon {
+  align-items: center;
+  background: rgba(245, 200, 76, 0.24);
+  border-radius: 50%;
+  color: #785914;
+  display: flex;
+  height: 50px;
+  justify-content: center;
+  width: 50px;
+}
+
+.aw-modal-icon.danger {
+  background: #f8ded6;
+  color: var(--coral-ink);
+}
+
+.aw-modal-panel h2 {
+  font-size: 27px;
+  letter-spacing: -1px;
+  line-height: 1.25;
+  margin: 18px 0 9px;
+}
+
+.aw-modal-panel > p {
+  color: var(--muted-ink);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.aw-modal-actions {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 24px;
+}
+
+.aw-fade-enter-active,
+.aw-fade-leave-active {
+  transition: opacity 180ms ease;
+}
+
+.aw-fade-enter-from,
+.aw-fade-leave-to {
+  opacity: 0;
+}
+
+.aw-drawer-enter-active,
+.aw-drawer-leave-active {
+  transition: opacity 180ms ease;
+}
+
+.aw-drawer-enter-active .aw-drawer-panel,
+.aw-drawer-leave-active .aw-drawer-panel {
+  transition: transform 240ms ease;
+}
+
+.aw-drawer-enter-from,
+.aw-drawer-leave-to {
+  opacity: 0;
+}
+
+.aw-drawer-enter-from .aw-drawer-panel,
+.aw-drawer-leave-to .aw-drawer-panel {
+  transform: translateX(100%);
+}
+
+.aw-modal-enter-active,
+.aw-modal-leave-active {
+  transition: opacity 180ms ease;
+}
+
+.aw-modal-enter-active .aw-modal-panel,
+.aw-modal-leave-active .aw-modal-panel {
+  transition:
+    opacity 180ms ease,
+    transform 220ms ease;
+}
+
+.aw-modal-enter-from,
+.aw-modal-leave-to {
+  opacity: 0;
+}
+
+.aw-modal-enter-from .aw-modal-panel,
+.aw-modal-leave-to .aw-modal-panel {
+  opacity: 0;
+  transform: translate(-50%, -47%);
+}
+
+@media (max-width: 720px) {
+  .aw-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .aw-toolbar-actions {
+    width: 100%;
+  }
+
+  .aw-toolbar-actions .aw-button {
+    flex: 1;
+  }
+
+  .aw-panel {
+    padding: 18px 16px;
+  }
+
+  .aw-form-grid.two {
+    grid-template-columns: 1fr;
+  }
+
+  .aw-drawer-panel {
+    max-width: none;
+    width: 100%;
+  }
+
+  .aw-modal-actions {
+    grid-template-columns: 1fr;
+  }
+}

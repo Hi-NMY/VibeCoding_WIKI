@@ -1,0 +1,514 @@
+// ============================================================
+// 1. theme.admin.color —— 管理端色彩系统
+// ============================================================
+
+// ---- 主题色 primary ----
+$admin-primary: #ff7a59;
+$admin-primary-dark-2: #e65f3f;
+$admin-primary-light-3: #ff9d84;
+$admin-primary-light-5: #ffb9a7;
+$admin-primary-light-7: #ffd4c9;
+$admin-primary-light-8: #ffe2da;
+$admin-primary-light-9: #fff1ed;
+
+// ---- 成功色 success ----
+$admin-success: #4ecdc4;
+$admin-success-dark-2: #246c66;
+$admin-success-light-3: #78d9d2;
+$admin-success-light-5: #a4e6e1;
+$admin-success-light-7: #c9f1ee;
+$admin-success-light-8: #dcf6f4;
+$admin-success-light-9: #eefaf9;
+
+// ---- 警告色 warning ----
+$admin-warning: #e5ae39;
+$admin-warning-dark-2: #79540f;
+$admin-warning-light-3: #ebc164;
+$admin-warning-light-5: #f1d18f;
+$admin-warning-light-7: #f7e2b9;
+$admin-warning-light-8: #faebd1;
+$admin-warning-light-9: #fdf5e9;
+
+// ---- 危险色 danger ----
+$admin-danger: #d95545;
+$admin-danger-dark-2: #8e3028;
+$admin-danger-light-3: #e37b6d;
+$admin-danger-light-5: #eaa29a;
+$admin-danger-light-7: #f1c9c4;
+$admin-danger-light-8: #f5dcd8;
+$admin-danger-light-9: #fbeeec;
+
+// ---- 信息色 info ----
+$admin-info: #6b7280;
+$admin-info-dark-2: #4b5563;
+$admin-info-light-3: #939aa5;
+$admin-info-light-5: #b3b8c0;
+$admin-info-light-7: #d3d6db;
+$admin-info-light-8: #e1e3e6;
+$admin-info-light-9: #f0f1f2;
+
+// ---- 文本色 ----
+$admin-text-primary: #263238;
+$admin-text-regular: #43545d;
+$admin-text-secondary: #5f6f76;
+$admin-text-placeholder: #56676e;
+$admin-text-disabled: #d1d5db;
+
+// ---- 边框色 ----
+$admin-border-darker: #9ca3af;
+$admin-border-dark: #d1d5db;
+$admin-border-base: #e5e7eb;
+$admin-border-light: #ebeef5;
+$admin-border-lighter: #f0f2f5;
+$admin-border-extra-light: #f5f7fa;
+
+// ---- 填充色 ----
+$admin-fill-darker: #9ca3af;
+$admin-fill-dark: #d1d5db;
+$admin-fill-base: #e5e7eb;
+$admin-fill-light: #ebeef5;
+$admin-fill-lighter: #f0f2f5;
+$admin-fill-extra-light: #f5f7fa;
+$admin-fill-blank: #ffffff;
+
+// ---- 基础色 ----
+$admin-color-black: #000000;
+$admin-color-white: #ffffff;
+$admin-color-transparent: transparent;
+
+// ---- 背景色 ----
+$admin-bg-page: #f5f7f6;
+$admin-bg-base: #ffffff;
+$admin-bg-overlay: #ffffff;
+
+// ---- 圆角 ----
+// ⚠️ 单一来源。element-plus 有若干组件把圆角【硬编码】成 4px（见下方 3.1），
+//    那些地方要复用这里的变量，不要另写字面量 —— 否则改一处漏一处。
+$admin-border-radius-base: 8px;
+$admin-border-radius-small: 6px;
+$admin-border-radius-round: 24px;
+
+// ============================================================
+// 2. theme.admin.component —— 管理端组件语义色
+// ============================================================
+
+// 页面 / 卡片
+$admin-component-page-bg: $admin-bg-page;
+$admin-component-card-bg: $admin-bg-base;
+
+// 按钮
+$admin-component-button-primary-bg: $admin-primary;
+$admin-component-button-primary-text: #263238;
+
+// 标签（Tag）
+$admin-component-tag-success-bg: $admin-success-light-9;
+$admin-component-tag-success-text: $admin-success-dark-2;
+$admin-component-tag-warning-bg: $admin-warning-light-9;
+$admin-component-tag-warning-text: $admin-warning-dark-2;
+$admin-component-tag-danger-bg: $admin-danger-light-9;
+$admin-component-tag-danger-text: $admin-danger-dark-2;
+$admin-component-tag-info-bg: $admin-info-light-9;
+$admin-component-tag-info-text: $admin-info-dark-2;
+
+// 进行中状态
+$admin-component-status-in-progress-bg: $admin-primary-light-9;
+$admin-component-status-in-progress-text: $admin-primary;
+
+// 侧边栏
+$admin-component-sidebar-bg: #263238;
+$admin-component-sidebar-active-bg: $admin-primary;
+$admin-component-sidebar-active-text: #ffffff;
+$admin-component-sidebar-text: $admin-text-secondary;
+
+// 表格
+$admin-component-table-row-bg: #ffffff;
+$admin-component-table-row-alt-bg: #fafbfc;
+$admin-component-table-header-bg: #f5f7fa;
+$admin-component-table-header-text: $admin-text-regular;
+
+// 基础语义
+$admin-component-border-base: $admin-border-base;
+$admin-component-text-primary: $admin-text-primary;
+$admin-component-text-secondary: $admin-text-secondary;
+
+// ---- 管理端专属 ----
+$admin-component-menu-active-bg: $admin-primary;
+$admin-component-menu-active-text: #ffffff;
+$admin-component-table-line: $admin-border-light;
+$admin-component-audit-pass: $admin-success;
+$admin-component-audit-fail: $admin-danger;
+$admin-component-pending: $admin-warning;
+$admin-component-status-approved-bg: $admin-success-light-9;
+$admin-component-status-approved-text: $admin-success-dark-2;
+$admin-component-status-reviewing-bg: $admin-primary-light-9;
+$admin-component-status-reviewing-text: $admin-primary;
+$admin-component-pending-number-color: $admin-warning;
+$admin-component-today-number-color: $admin-primary;
+
+// ============================================================
+// 3. 覆盖 Element Plus CSS 变量
+// ------------------------------------------------------------
+// 特异性说明（勿删）：
+//   element-plus 在 theme-chalk/base.css 里用【裸 :root】（特异性 0,1,0）声明默认值。
+//   路由是懒加载的（router/index.js 里 index.vue 是 () => import(...)），
+//   于是 base.css 由首个异步 chunk 注入，注入时机晚于本文件。
+//   同特异性下靠源码顺序定胜负 —— 我们的覆盖会被反向压掉。
+//   这里用 :root:root（0,2,0）抬高一级，从而与加载顺序完全解耦。
+//   已核实 element-plus 2.14.6 只用裸 :root、无 !important，故 (0,2,0) 足够。
+//
+// ⚠️ 注意 CSS 变量方案【没有派生能力】：
+//   --el-color-primary 改了不会自动带动 light-3/5/7/8/9，必须成套修改。
+//   下面的取值恰为 mix(white, base, i*10%) / mix(black, base, 20%) 的结果，保持自洽。
+// ============================================================
+:root:root {
+  // ---- 基础色 ----
+  --el-color-white: #{$admin-color-white};
+  --el-color-black: #{$admin-color-black};
+
+  // ---- 主题色 primary ----
+  --el-color-primary: #{$admin-primary};
+  --el-color-primary-light-3: #{$admin-primary-light-3};
+  --el-color-primary-light-5: #{$admin-primary-light-5};
+  --el-color-primary-light-7: #{$admin-primary-light-7};
+  --el-color-primary-light-8: #{$admin-primary-light-8};
+  --el-color-primary-light-9: #{$admin-primary-light-9};
+  --el-color-primary-dark-2: #{$admin-primary-dark-2};
+  --el-color-primary-rgb: 37, 99, 235; // 2.14.6 暂无消费者，前瞻性保留
+
+  // ---- 成功色 success ----
+  --el-color-success: #{$admin-success};
+  --el-color-success-light-3: #{$admin-success-light-3};
+  --el-color-success-light-5: #{$admin-success-light-5};
+  --el-color-success-light-7: #{$admin-success-light-7};
+  --el-color-success-light-8: #{$admin-success-light-8};
+  --el-color-success-light-9: #{$admin-success-light-9};
+  --el-color-success-dark-2: #{$admin-success-dark-2};
+  --el-color-success-rgb: 22, 163, 74;
+
+  // ---- 警告色 warning ----
+  --el-color-warning: #{$admin-warning};
+  --el-color-warning-light-3: #{$admin-warning-light-3};
+  --el-color-warning-light-5: #{$admin-warning-light-5};
+  --el-color-warning-light-7: #{$admin-warning-light-7};
+  --el-color-warning-light-8: #{$admin-warning-light-8};
+  --el-color-warning-light-9: #{$admin-warning-light-9};
+  --el-color-warning-dark-2: #{$admin-warning-dark-2};
+  --el-color-warning-rgb: 217, 119, 6;
+
+  // ---- 危险色 danger ----
+  --el-color-danger: #{$admin-danger};
+  --el-color-danger-light-3: #{$admin-danger-light-3};
+  --el-color-danger-light-5: #{$admin-danger-light-5};
+  --el-color-danger-light-7: #{$admin-danger-light-7};
+  --el-color-danger-light-8: #{$admin-danger-light-8};
+  --el-color-danger-light-9: #{$admin-danger-light-9};
+  --el-color-danger-dark-2: #{$admin-danger-dark-2};
+  --el-color-danger-rgb: 220, 38, 38;
+
+  // ⚠️ element-plus 把 error 当作【独立类型】生成全套变量（默认与 danger 同值）。
+  //    必须单独覆盖，否则 el-form 的校验红字、el-alert 的 error 态会保持默认色。
+  --el-color-error: #{$admin-danger};
+  --el-color-error-light-3: #{$admin-danger-light-3};
+  --el-color-error-light-5: #{$admin-danger-light-5};
+  --el-color-error-light-7: #{$admin-danger-light-7};
+  --el-color-error-light-8: #{$admin-danger-light-8};
+  --el-color-error-light-9: #{$admin-danger-light-9};
+  --el-color-error-dark-2: #{$admin-danger-dark-2};
+  --el-color-error-rgb: 220, 38, 38;
+
+  // ---- 信息色 info ----
+  --el-color-info: #{$admin-info};
+  --el-color-info-light-3: #{$admin-info-light-3};
+  --el-color-info-light-5: #{$admin-info-light-5};
+  --el-color-info-light-7: #{$admin-info-light-7};
+  --el-color-info-light-8: #{$admin-info-light-8};
+  --el-color-info-light-9: #{$admin-info-light-9};
+  --el-color-info-dark-2: #{$admin-info-dark-2};
+  --el-color-info-rgb: 107, 114, 128;
+
+  // ---- 文本色 ----
+  --el-text-color-primary: #{$admin-text-primary};
+  --el-text-color-regular: #{$admin-text-regular};
+  --el-text-color-secondary: #{$admin-text-secondary};
+  --el-text-color-placeholder: #{$admin-text-placeholder};
+  --el-text-color-disabled: #{$admin-text-disabled};
+
+  // ---- 边框色（“基础”值无后缀，写作 --el-border-color）----
+  --el-border-color: #{$admin-border-base};
+  --el-border-color-darker: #{$admin-border-darker};
+  --el-border-color-dark: #{$admin-border-dark};
+  --el-border-color-light: #{$admin-border-light};
+  --el-border-color-lighter: #{$admin-border-lighter};
+  --el-border-color-extra-light: #{$admin-border-extra-light};
+
+  // ---- 填充色 ----
+  --el-fill-color: #{$admin-fill-base};
+  --el-fill-color-darker: #{$admin-fill-darker};
+  --el-fill-color-dark: #{$admin-fill-dark};
+  --el-fill-color-light: #{$admin-fill-light};
+  // ⚠️ 刻意【不覆盖】--el-fill-color-lighter：
+  //    它是表格斑马纹背景（.el-table--striped ... {background:var(--el-fill-color-lighter)}），
+  //    也是众多组件的次级底色。admin 色板的 $admin-fill-lighter (#f0f2f5) 比
+  //    element 默认值 (#fafafa) 深一档，直接映射会让斑马纹比表头 #f5f7fa 还深、层次反转。
+  //    斑马纹改由文件末尾的组件级选择器单独指定。
+  --el-fill-color-extra-light: #{$admin-fill-extra-light};
+  --el-fill-color-blank: #{$admin-fill-blank};
+
+  // ---- 背景色 ----
+  --el-bg-color: #{$admin-bg-base};
+  --el-bg-color-page: #{$admin-bg-page};
+  --el-bg-color-overlay: #{$admin-bg-overlay};
+
+  // ---- 圆角 ----
+  --el-border-radius-base: #{$admin-border-radius-base};
+  --el-border-radius-small: #{$admin-border-radius-small};
+  --el-border-radius-round: #{$admin-border-radius-round};
+}
+
+// ============================================================
+// 3.1 覆盖 Element Plus【组件级】变量
+// ------------------------------------------------------------
+// ⚠️ 组件级变量不能用 :root 覆盖！
+//   CSS 自定义属性是【继承】的，而“元素上的直接声明”永远赢过“从祖先继承来的值”
+//   —— 跨元素不比较特异性。
+//   已核实 --el-table-header-bg-color 声明在 .el-table 元素【自己身上】，
+//   而使用处是 .el-table th.el-table__cell，故写进 :root 会静默失效。
+//   必须用同一个选择器 + 提高一级特异性（.el-table.el-table = 0,2,0）。
+// ============================================================
+// ---- 浮层容器：所有下拉 / 日期面板 / 气泡 ----
+// element-plus 把浮层圆角【硬编码】在 .el-popper 自己的
+//   --el-popper-border-radius: var(--el-popover-border-radius, 4px);
+// 上，不跟随 --el-border-radius-base。而 .el-popper 是浮层的【视觉主体】
+// （背景 + 边框 + 圆角都由它画），内部 .el-select-dropdown 虽然声明了
+// border-radius: var(--el-border-radius-base)，但它没有背景，圆角被外层盖住，
+// 所以视觉上永远看到 4px。
+// 覆盖后生效范围：el-select / el-date-picker / el-time-picker / el-cascader /
+// el-autocomplete / el-dropdown / el-popover / el-tooltip —— 即全部浮层。
+.el-popper.el-popper {
+  --el-popper-border-radius: #{$admin-border-radius-base}; // 8px
+}
+
+// ---- Popover 气泡 ----
+// ⚠️ 上面那条对 Popover 【无效】，必须单独再来一遍：
+//   Popover 的气泡本体同时带 .el-popover 和 .el-popper 两个类，而 element-plus 在
+//     .el-popover.el-popper { border-radius: var(--el-popover-border-radius) }   // (0,2,0)
+//   直接指定了圆角 —— 特异性高于 .el-popper 的 (0,1,0)，且消费的是【另一个变量】。
+//   只抬高 --el-popper-border-radius 压不住它，Popover 会一直停在 4px。
+//   已核实 .el-popover { --el-popover-border-radius: 4px } 是它自己的默认值。
+.el-popover.el-popper {
+  --el-popover-border-radius: #{$admin-border-radius-base}; // 8px
+}
+
+// ---- MessageBox 弹窗 ----
+// 同样硬编码：.el-message-box { --el-messagebox-border-radius: 4px }
+// 对照：.el-dialog 用的是 var(--el-border-radius-base)，所以它一直是 8px。
+.el-message-box.el-message-box {
+  --el-messagebox-border-radius: #{$admin-border-radius-base}; // 8px
+}
+
+// ---- Card 卡片 ----
+// 同样硬编码：.el-card { --el-card-border-radius: 4px }
+// 页面里若没在 scoped 样式里另写圆角，卡片就是 4px。
+.el-card.el-card {
+  --el-card-border-radius: #{$admin-border-radius-base}; // 8px
+}
+
+// ---- InputNumber 左右 ± 按钮 ----
+// ⚠️ 这两个按钮不是输入框的子元素，而是 .el-input-number 下【绝对定位】的独立元素，
+//   相对输入框边框【内缩 1px】（top/bottom/left/right 各 1px —— 为了不盖住输入框那条
+//   1px 的 inset 描边），但它们的圆角直接取 --el-border-radius-base。
+//   于是 base 从 element 默认的 4px 抬到 8px 后，圆角跟着变大、圆弧位置却仍在内缩后的
+//   盒子角上，两者不再同心，角上露出一道发白的缝。再叠上本主题把 --el-fill-color-light
+//   映射成 #ebeef5（element 默认 #f5f7fa，接近纯白），填充与输入框白底的对比变强，
+//   那道缝就从"看不见"变成"看得见"了。
+//   修法：按钮圆角要比 base 小 —— 理论上同心值 = base - 1px，但两条抗锯齿的圆弧贴合时
+//   仍会留一道细缝，故再减 1px（base - 2px），让填充略微压住描边内侧。
+//   已用 5 倍放大 + 红描边/绿填充高对比逐档核对 8 / 7 / 6 / 5px：8px 缝最大、7px 仍见细缝、
+//   6px 干净、5px 填充开始盖住描边。base 若改成别的值，这个减法依然成立。
+$input-number-btn-radius: calc(var(--el-border-radius-base) - 2px);
+
+.el-input-number__decrease.el-input-number__decrease {
+  border-radius: $input-number-btn-radius 0 0 $input-number-btn-radius;
+}
+
+.el-input-number__increase.el-input-number__increase {
+  border-radius: 0 $input-number-btn-radius $input-number-btn-radius 0;
+}
+
+// ---- Alert 带 description 时的尺寸 ----
+// ⚠️ element-plus 只要看到 alert 里带了 description，就把整条放大一号：
+//   .el-alert__title.with-description { font-size: var(--el-alert-title-with-description-font-size) } // 16px
+//   同时图标从 --el-alert-icon-size（16px）切到 --el-alert-icon-large-size（28px）。
+//   后台里 alert 多用于密集的行内提示（校验汇总、页面说明），"因为多了一句描述就整条变大"
+//   会让同一屏里的 alert 尺寸不统一，所以这里把这两个变量拉回普通态 ——
+//   四种类型 × 有无 description 的尺寸因此完全一致。
+//   想让"富文本 alert"保持放大效果的话，把这两行删掉即可。
+.el-alert.el-alert {
+  --el-alert-title-with-description-font-size: var(--el-alert-title-font-size); // 16px -> 14px
+  --el-alert-icon-large-size: var(--el-alert-icon-size); // 28px -> 16px
+}
+
+.el-table.el-table {
+  --el-table-header-bg-color: #{$admin-component-table-header-bg}; // #f5f7fa
+  --el-table-header-text-color: #{$admin-component-table-header-text}; // #4b5563
+  --el-table-border-color: #{$admin-component-table-line}; // #ebeef5
+}
+
+// 斑马纹：element 的实现是
+//   .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell
+//   { background: var(--el-fill-color-lighter) }
+// 同样用“重复类名”抬高特异性，避免去动全局的 --el-fill-color-lighter。
+.el-table--striped.el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: #{$admin-component-table-row-alt-bg}; // #fafbfc
+}
+
+.el-button--primary.el-button--primary {
+  --el-button-active-text-color: #263238;
+  --el-button-hover-text-color: #263238;
+  --el-button-text-color: #263238;
+}
+
+.el-radio-button__original-radio:checked + .el-radio-button__inner {
+  color: #263238 !important;
+}
+
+.el-button.is-text.el-button--primary {
+  color: #963b27;
+}
+
+.el-button.is-text.el-button--danger {
+  color: #98362a;
+}
+
+.el-button.is-text.el-button--success {
+  color: #246c66;
+}
+
+.el-radio__input.is-checked + .el-radio__label {
+  color: #263238;
+}
+
+.el-radio.is-checked .el-radio__label {
+  color: #263238 !important;
+}
+
+.el-message--success {
+  --el-message-text-color: #246c66 !important;
+}
+
+.el-message--warning {
+  --el-message-text-color: #79540f !important;
+}
+
+.el-message--error {
+  --el-message-text-color: #8e3028 !important;
+}
+
+.el-tag.el-tag--success {
+  --el-tag-text-color: #246c66 !important;
+  color: #246c66 !important;
+}
+
+.el-tag.el-tag--primary {
+  --el-tag-text-color: #8f3825 !important;
+  color: #8f3825 !important;
+}
+
+.el-tag.el-tag--warning {
+  --el-tag-text-color: #79540f !important;
+  color: #79540f !important;
+}
+
+.el-tag.el-tag--danger {
+  --el-tag-text-color: #8e3028 !important;
+  color: #8e3028 !important;
+}
+
+.el-tag.el-tag--info {
+  --el-tag-text-color: #4c5c63 !important;
+  color: #4c5c63 !important;
+}
+
+.el-alert--success .el-alert__title,
+.el-alert--success .el-alert__description {
+  color: #246c66 !important;
+}
+
+.el-alert--warning .el-alert__title,
+.el-alert--warning .el-alert__description {
+  color: #79540f !important;
+}
+
+.el-alert--error .el-alert__title,
+.el-alert--error .el-alert__description {
+  color: #8e3028 !important;
+}
+
+.el-alert--info .el-alert__title,
+.el-alert--info .el-alert__description {
+  color: #4c5c63 !important;
+}
+
+// ============================================================
+// 4. 导出管理端组件 CSS 变量（供业务组件使用）
+// ------------------------------------------------------------
+// 这里用【裸 :root】即可：--admin-* 是纯业务变量，element-plus 不声明同名变量，
+// 没有竞争者。保持低特异性还有个好处 —— 业务组件想局部改写某个变量时，
+// 用任意普通选择器就能覆盖（若这里写成 :root:root 反而会挡住业务）。
+// ============================================================
+:root {
+  // 页面 / 卡片
+  --admin-page-bg: #{$admin-component-page-bg};
+  --admin-card-bg: #{$admin-component-card-bg};
+
+  // 按钮
+  --admin-button-primary-bg: #{$admin-component-button-primary-bg};
+  --admin-button-primary-text: #{$admin-component-button-primary-text};
+
+  // 标签
+  --admin-tag-success-bg: #{$admin-component-tag-success-bg};
+  --admin-tag-success-text: #{$admin-component-tag-success-text};
+  --admin-tag-warning-bg: #{$admin-component-tag-warning-bg};
+  --admin-tag-warning-text: #{$admin-component-tag-warning-text};
+  --admin-tag-danger-bg: #{$admin-component-tag-danger-bg};
+  --admin-tag-danger-text: #{$admin-component-tag-danger-text};
+  --admin-tag-info-bg: #{$admin-component-tag-info-bg};
+  --admin-tag-info-text: #{$admin-component-tag-info-text};
+
+  // 进行中状态
+  --admin-status-in-progress-bg: #{$admin-component-status-in-progress-bg};
+  --admin-status-in-progress-text: #{$admin-component-status-in-progress-text};
+
+  // 侧边栏 / 菜单
+  --admin-sidebar-bg: #{$admin-component-sidebar-bg};
+  --admin-sidebar-active-bg: #{$admin-component-sidebar-active-bg};
+  --admin-sidebar-active-text: #{$admin-component-sidebar-active-text};
+  --admin-sidebar-text: #{$admin-component-sidebar-text};
+  --admin-menu-active-bg: #{$admin-component-menu-active-bg};
+  --admin-menu-active-text: #{$admin-component-menu-active-text};
+
+  // 表格
+  --admin-table-row-bg: #{$admin-component-table-row-bg};
+  --admin-table-row-alt-bg: #{$admin-component-table-row-alt-bg};
+  --admin-table-header-bg: #{$admin-component-table-header-bg};
+  --admin-table-header-text: #{$admin-component-table-header-text};
+  --admin-table-line: #{$admin-component-table-line};
+
+  // 基础语义
+  --admin-border-base: #{$admin-component-border-base};
+  --admin-text-primary: #{$admin-component-text-primary};
+  --admin-text-secondary: #{$admin-component-text-secondary};
+
+  // 审核 / 状态
+  --admin-audit-pass: #{$admin-component-audit-pass};
+  --admin-audit-fail: #{$admin-component-audit-fail};
+  --admin-pending: #{$admin-component-pending};
+  --admin-status-approved-bg: #{$admin-component-status-approved-bg};
+  --admin-status-approved-text: #{$admin-component-status-approved-text};
+  --admin-status-reviewing-bg: #{$admin-component-status-reviewing-bg};
+  --admin-status-reviewing-text: #{$admin-component-status-reviewing-text};
+
+  // 数字高亮
+  --admin-pending-number-color: #{$admin-component-pending-number-color};
+  --admin-today-number-color: #{$admin-component-today-number-color};
+}
