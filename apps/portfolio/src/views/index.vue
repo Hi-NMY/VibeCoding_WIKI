@@ -1,0 +1,7 @@
+<template>
+  <div class="placeholder-hello">hello</div>
+</template>
+
+<script setup></script>
+
+<style lang="less" scoped></style>

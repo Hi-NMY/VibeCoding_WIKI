@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Preview fixture</title>
+  </head>
+  <body>
+    <p id="status">Fixture preview ready</p>
+    <script>
+      const params = new URLSearchParams(window.location.search)
+      window.addEventListener('message', (event) => {
+        const message = event.data
+        if (
+          message?.type !== 'portfolio:preview:reset' ||
+          message.version !== 1
+        ) {
+          return
+        }
+        document.querySelector('#status').textContent = 'Fixture data reset'
+        window.parent.postMessage(
+          {
+            type: 'portfolio:preview:reset-ack',
+            version: 1,
+            requestId: message.requestId,
+            projectSlug: message.projectSlug,
+            side: message.side,
+            ok: true,
+            message: '',
+          },
+          '*',
+        )
+      })
+      document.body.dataset.side = params.get('portfolioSide') || ''
+      if (params.get('reportError') === '1') {
+        window.setTimeout(() => {
+          window.parent.postMessage(
+            {
+              type: 'portfolio:preview:runtime-error',
+              version: 1,
+              projectSlug: messageProjectSlug(params),
+              side: params.get('portfolioSide') || '',
+              message: 'Fixture runtime failure',
+            },
+            '*',
+          )
+        }, 250)
+      }
+      function messageProjectSlug(searchParams) {
+        return searchParams.get('portfolioProject') || 'preview-fixture'
+      }
+    </script>
+  </body>
+</html>
