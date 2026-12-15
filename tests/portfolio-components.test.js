@@ -12,6 +12,8 @@ import { projectScreenshots } from '../apps/portfolio/src/data/projectScreenshot
 import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
 import {
   prefersReducedMotion,
+  restoreCatalogFocus,
+  restoreCatalogPosition,
   runSharedViewTransition,
 } from '../apps/portfolio/src/utils/catalogMotion.js'
 
@@ -181,6 +183,29 @@ describe('portfolio catalog', () => {
     window.matchMedia = originalMatchMedia
     document.startViewTransition = originalStartViewTransition
   })
+
+  it('restores the exact saved scroll position and returns focus without another scroll', () => {
+    const card = document.createElement('article')
+    const link = document.createElement('a')
+    card.dataset.projectSlug = 'travel-gear-store'
+    link.className = 'project-open'
+    link.href = '#'
+    card.append(link)
+    document.body.append(card)
+
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const scrollIntoView = vi.fn()
+    card.scrollIntoView = scrollIntoView
+
+    restoreCatalogPosition('travel-gear-store', 420)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 420, left: 0, behavior: 'auto' })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    restoreCatalogFocus('travel-gear-store')
+    expect(document.activeElement).toBe(link)
+
+    document.body.innerHTML = ''
+  })
 })
 
 describe('Signal Desk visual contract', () => {
@@ -222,6 +247,10 @@ describe('Signal Desk visual contract', () => {
     expect(portfolioStyles).toMatch(
       /::view-transition-old\(\.project-shot\),\s*::view-transition-new\(\.project-shot\)\s*\{[^}]*object-fit:\s*contain/,
     )
+    expect(portfolioStyles).not.toMatch(/transition-duration:\s*0\.01ms/)
+    expect(cssBlock('.author-layer')).toMatch(/visibility 0s linear/)
+    expect(cssBlock('.author-panel')).toMatch(/opacity:\s*0/)
+    expect(cssBlock('.project-flow-leave-active')).toMatch(/var\(--motion-exit\)/)
   })
 })
 
@@ -257,9 +286,7 @@ describe('project case', () => {
   })
 
   it('identifies both unavailable sides without active entries', () => {
-    const project = portfolioProjects.find(
-      (candidate) => candidate.slug === 'travel-gear-store',
-    )
+    const project = portfolioProjects.find((candidate) => candidate.slug === 'travel-gear-store')
     const wrapper = mount(ProjectCase, {
       props: { project },
       global: {
