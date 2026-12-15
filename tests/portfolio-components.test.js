@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { routerKey } from 'vue-router'
@@ -11,6 +14,15 @@ import {
   prefersReducedMotion,
   runSharedViewTransition,
 } from '../apps/portfolio/src/utils/catalogMotion.js'
+
+const portfolioStyles = readFileSync(resolve(process.cwd(), 'apps/portfolio/src/style.css'), 'utf8')
+
+function cssBlock(selector) {
+  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = portfolioStyles.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`))
+  expect(match, `Expected CSS block for ${selector}`).not.toBeNull()
+  return match[1]
+}
 
 const RouterLinkStub = {
   props: ['to'],
@@ -62,6 +74,7 @@ describe('portfolio catalog', () => {
       expect(card.findAll('.project-open')).toHaveLength(1)
       expect(card.find('.project-open').text()).toContain('查看项目')
       expect(card.find('img').attributes('src')).toBe(projectScreenshots[project.slug])
+      expect(card.find('.sample-screen').attributes('data-preview-ratio')).toBe('16:10')
       expect(card.find('.tag-list').exists()).toBe(false)
       expect(card.find('.availability').exists()).toBe(false)
       expect(card.text()).not.toContain('CASE')
@@ -167,6 +180,48 @@ describe('portfolio catalog', () => {
 
     window.matchMedia = originalMatchMedia
     document.startViewTransition = originalStartViewTransition
+  })
+})
+
+describe('Signal Desk visual contract', () => {
+  it('uses the independent cool operator palette and square controls', () => {
+    expect(portfolioStyles).toMatch(/--rail:\s*#171a1f/i)
+    expect(portfolioStyles).toMatch(/--rail-raised:\s*#242a31/i)
+    expect(portfolioStyles).toMatch(/--canvas:\s*#f1f3f4/i)
+    expect(portfolioStyles).toMatch(/--surface:\s*#e3e7ea/i)
+    expect(portfolioStyles).toMatch(/--ink:\s*#171a1f/i)
+    expect(portfolioStyles).toMatch(/--brand:\s*#2c5dff/i)
+    expect(portfolioStyles).toMatch(/--selected:\s*#dce5ff/i)
+
+    expect(cssBlock('.control-rail')).toMatch(/background:\s*var\(--rail\)/)
+    expect(cssBlock('.waterfall-main')).toMatch(/background:\s*var\(--canvas\)/)
+    expect(cssBlock('.author-entry')).toMatch(/border-radius:\s*0/)
+    expect(cssBlock('.sample-screen')).toMatch(/border-radius:\s*0/)
+    expect(cssBlock('.author-panel')).toMatch(/border-radius:\s*0/)
+    expect(cssBlock('.case-screenshot')).toMatch(/border-radius:\s*0/)
+
+    const radii = [...portfolioStyles.matchAll(/border-radius:\s*([^;]+);/g)].map((match) =>
+      match[1].trim().toLowerCase(),
+    )
+    expect(radii.length).toBeGreaterThan(0)
+    expect(radii.every((value) => value === '0' || value === '0px' || value === '50%')).toBe(true)
+    expect(portfolioStyles.match(/border-radius:\s*50%/g)).toHaveLength(1)
+    expect(cssBlock('.availability-dot')).toMatch(/border-radius:\s*50%/)
+  })
+
+  it('keeps every project screenshot at 16:10 with contain and no alternate crop ratios', () => {
+    expect(cssBlock('.sample-screen')).toMatch(/aspect-ratio:\s*16\s*\/\s*10/)
+    expect(cssBlock('.sample-screen img')).toMatch(/object-fit:\s*contain/)
+    expect(cssBlock('.sample-screen img')).not.toMatch(/object-fit:\s*cover/)
+    expect(cssBlock('.case-screenshot')).toMatch(/aspect-ratio:\s*16\s*\/\s*10/)
+    expect(cssBlock('.case-screenshot img')).toMatch(/object-fit:\s*contain/)
+    expect(cssBlock('.case-screenshot img')).not.toMatch(/object-fit:\s*cover/)
+    expect(portfolioStyles).not.toMatch(/project-sample\.is-(?:tall|wide)/)
+    expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*4\s*\/\s*3/)
+    expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*16\s*\/\s*8\.7/)
+    expect(portfolioStyles).toMatch(
+      /::view-transition-old\(\.project-shot\),\s*::view-transition-new\(\.project-shot\)\s*\{[^}]*object-fit:\s*contain/,
+    )
   })
 })
 
