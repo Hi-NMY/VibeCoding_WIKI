@@ -15,9 +15,7 @@ beforeEach(() => {
 describe('portfolio router', () => {
   it('generates project and preview paths', () => {
     expect(projectDetailPath('pet-toy-store')).toBe('/projects/pet-toy-store')
-    expect(previewPath('pet-toy-store', 'front')).toBe(
-      '/preview/pet-toy-store/front?start=1',
-    )
+    expect(previewPath('pet-toy-store', 'front')).toBe('/preview/pet-toy-store/front?start=1')
     expect(previewPath('pet-toy-store', 'admin', { autoStart: false })).toBe(
       '/preview/pet-toy-store/admin',
     )
@@ -28,10 +26,12 @@ describe('portfolio router', () => {
 
     await router.push('/projects')
     expect(router.currentRoute.value.name).toBe('projects')
+    expect(router.currentRoute.value.meta.appHeader).toBe(false)
 
     await router.push('/projects/pet-toy-store')
     expect(router.currentRoute.value.name).toBe('project')
     expect(router.currentRoute.value.params.slug).toBe('pet-toy-store')
+    expect(router.currentRoute.value.meta.appHeader).toBe(true)
 
     await router.push('/preview/pet-toy-store/admin')
     expect(router.currentRoute.value.name).toBe('preview')
@@ -39,6 +39,7 @@ describe('portfolio router', () => {
       slug: 'pet-toy-store',
       side: 'admin',
     })
+    expect(router.currentRoute.value.meta.appHeader).toBe(true)
   })
 
   it('keeps unknown project slugs on an explicit unavailable route', async () => {

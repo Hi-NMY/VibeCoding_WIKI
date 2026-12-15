@@ -25,11 +25,7 @@ describe('portfolio author data', () => {
     expect(portfolioAuthor.githubUrl).toBe('https://github.com/Hi-NMY')
     expect(portfolioAuthor.avatar).toContain('hi-nmy-github-avatar')
     expect(portfolioAuthor.role).toBe('项目作者 / 独立开发')
-    expect(portfolioAuthor.focusAreas).toEqual([
-      '多商家电商',
-      '品牌与内容型商城',
-      '社区与经营流程',
-    ])
+    expect(portfolioAuthor.focusAreas).toEqual(['多商家电商', '品牌与内容型商城', '社区与经营流程'])
     expect(getAuthorDisplayName()).toBe('Hi-NMY')
 
     const fields = getAuthorFieldRows()
@@ -86,9 +82,7 @@ describe('author profile panel', () => {
     expect(panel.attributes('aria-labelledby')).toBe('author-panel-title')
     expect(wrapper.find('.author-layer').attributes('aria-hidden')).toBe('false')
     expect(wrapper.find('.author-avatar').attributes('alt')).toBe('Hi-NMY 的 GitHub 头像')
-    expect(wrapper.find('.author-github-link').attributes('href')).toBe(
-      'https://github.com/Hi-NMY',
-    )
+    expect(wrapper.find('.author-github-link').attributes('href')).toBe('https://github.com/Hi-NMY')
     expect(wrapper.text()).toContain('项目作者 / 独立开发')
     expect(wrapper.text()).toContain('多商家电商')
     expect(wrapper.findAll('.author-fact-row dd.is-pending')).toHaveLength(4)
@@ -125,7 +119,14 @@ describe('author profile panel', () => {
 
     await wrapper.setProps({ open: false })
     await nextTick()
+    expect(document.body.style.overflow).toBe('hidden')
+
+    await wrapper.find('.author-layer').trigger('transitionend', {
+      propertyName: 'visibility',
+    })
+    await nextTick()
     expect(document.activeElement).toBe(trigger)
     expect(document.body.style.overflow).toBe('')
+    expect(document.body.style.paddingRight).toBe('')
   })
 })

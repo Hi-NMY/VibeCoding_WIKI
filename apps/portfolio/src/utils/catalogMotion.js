@@ -5,10 +5,9 @@ export function getProjectTransitionName(slug) {
 }
 
 export function prefersReducedMotion(
-  mediaQuery =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null,
+  mediaQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null,
 ) {
   return Boolean(mediaQuery?.matches)
 }
@@ -51,8 +50,10 @@ export function restoreCatalogPosition(slug, savedScrollY = 0) {
     return
   }
 
-  if (Number.isFinite(savedScrollY) && savedScrollY >= 0) {
+  const hasSavedPosition = Number.isFinite(savedScrollY) && savedScrollY >= 0
+  if (hasSavedPosition) {
     window.scrollTo({ top: savedScrollY, left: 0, behavior: 'auto' })
+    return
   }
 
   const target = document.querySelector(`[data-project-slug="${slug}"]`)
@@ -65,4 +66,13 @@ export function restoreCatalogPosition(slug, savedScrollY = 0) {
   if (!isVisible) {
     target.scrollIntoView?.({ block: 'center', inline: 'nearest' })
   }
+}
+
+export function restoreCatalogFocus(slug) {
+  if (typeof document === 'undefined') {
+    return
+  }
+
+  const target = document.querySelector(`[data-project-slug="${slug}"] .project-open`)
+  target?.focus?.({ preventScroll: true })
 }

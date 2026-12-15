@@ -17,7 +17,7 @@
 
       <header class="case-heading">
         <div>
-          <h1 id="case-title">{{ project.title }}</h1>
+          <h1 id="case-title" tabindex="-1">{{ project.title }}</h1>
           <p class="page-lead">{{ project.summary }}</p>
         </div>
         <dl class="case-facts">
@@ -87,6 +87,7 @@ import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
 import {
   getProjectTransitionName,
+  restoreCatalogFocus,
   restoreCatalogPosition,
   runSharedViewTransition,
   waitForProjectImage,
@@ -136,6 +137,7 @@ async function returnToCatalog(event) {
     await nextTick()
     await waitForProjectImage(props.project.slug)
   })
+  restoreCatalogFocus(props.project.slug)
 }
 
 function formatDate(value) {
