@@ -2,6 +2,7 @@ import { createApp, h } from 'vue'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import DemoPreview from '@/components/DemoPreview.vue'
+import '@/style.css'
 
 const fixtureProject = {
   slug: 'preview-fixture',

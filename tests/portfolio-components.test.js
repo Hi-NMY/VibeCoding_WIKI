@@ -104,8 +104,8 @@ describe('portfolio catalog', () => {
     expect(wrapper.text()).toContain('宠物玩具商城')
 
     await sideButton('用户端').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(0)
-    expect(wrapper.find('.catalog-empty').text()).toContain('没有匹配的项目')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    expect(wrapper.find('.catalog-empty').exists()).toBe(false)
 
     await wrapper.find('.rail-clear-button').trigger('click')
     expect(wrapper.findAll('.project-sample')).toHaveLength(7)
@@ -251,6 +251,19 @@ describe('Signal Desk visual contract', () => {
     expect(cssBlock('.author-layer')).toMatch(/visibility 0s linear/)
     expect(cssBlock('.author-panel')).toMatch(/opacity:\s*0/)
     expect(cssBlock('.project-flow-leave-active')).toMatch(/var\(--motion-exit\)/)
+  })
+
+  it('scales a fixed 2560x1440 preview canvas inside a 16:9 stage', () => {
+    expect(cssBlock('.preview-shell')).toMatch(/aspect-ratio:\s*16\s*\/\s*9/)
+    expect(cssBlock('.preview-shell')).toMatch(/overflow:\s*hidden/)
+    expect(cssBlock('.preview-stage')).toMatch(/overflow:\s*hidden/)
+    expect(cssBlock('.preview-canvas')).toMatch(/width:\s*2560px/)
+    expect(cssBlock('.preview-canvas')).toMatch(/height:\s*1440px/)
+    expect(cssBlock('.preview-canvas')).toMatch(
+      /scale\(var\(--preview-scale, 1\)\)/,
+    )
+    expect(cssBlock('.preview-frame')).toMatch(/width:\s*2560px/)
+    expect(cssBlock('.preview-frame')).toMatch(/height:\s*1440px/)
   })
 })
 

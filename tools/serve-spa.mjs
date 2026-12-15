@@ -64,6 +64,17 @@ export function createStaticServer({ distDir }) {
       return
     }
 
+    const nestedEntry = resolve(requestedPath, 'index.html')
+    if (
+      existsSync(requestedPath) &&
+      statSync(requestedPath).isDirectory() &&
+      existsSync(nestedEntry) &&
+      statSync(nestedEntry).isFile()
+    ) {
+      sendFile(request, response, nestedEntry)
+      return
+    }
+
     if (url.pathname === '/' || extname(url.pathname) === '') {
       sendFile(request, response, entryDocument)
       return

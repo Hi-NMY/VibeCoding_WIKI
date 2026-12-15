@@ -1,0 +1,39 @@
+const AUTH_STORAGE_KEY = 'pet-toy-store.auth'
+
+function parseSession(value) {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value)
+    return parsed?.accessToken && parsed?.refreshToken ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function readAuthSession(targetWindow = window) {
+  return (
+    parseSession(targetWindow.sessionStorage.getItem(AUTH_STORAGE_KEY)) ||
+    parseSession(targetWindow.localStorage.getItem(AUTH_STORAGE_KEY))
+  )
+}
+
+export function writeAuthSession(session, persistent = true, targetWindow = window) {
+  const value = JSON.stringify(session)
+  if (persistent) {
+    targetWindow.localStorage.setItem(AUTH_STORAGE_KEY, value)
+    targetWindow.sessionStorage.removeItem(AUTH_STORAGE_KEY)
+  } else {
+    targetWindow.sessionStorage.setItem(AUTH_STORAGE_KEY, value)
+    targetWindow.localStorage.removeItem(AUTH_STORAGE_KEY)
+  }
+}
+
+export function updateAuthSession(session) {
+  const persistent = Boolean(window.localStorage.getItem(AUTH_STORAGE_KEY))
+  writeAuthSession(session, persistent)
+}
+
+export function clearAuthSession(targetWindow = window) {
+  targetWindow.localStorage.removeItem(AUTH_STORAGE_KEY)
+  targetWindow.sessionStorage.removeItem(AUTH_STORAGE_KEY)
+}

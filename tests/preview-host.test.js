@@ -83,6 +83,19 @@ describe('demo preview host', () => {
     expect(wrapper.find('iframe').attributes('src')).toContain('/demos/pet-toy-store/admin/')
   })
 
+  it('mounts the active demo on a fixed logical 2560x1440 canvas', async () => {
+    const wrapper = mountPreview(availableProject, { autoStart: true })
+    await nextTick()
+
+    const iframe = wrapper.find('iframe')
+    const canvas = wrapper.find('.preview-canvas')
+    expect(iframe.attributes('width')).toBe('2560')
+    expect(iframe.attributes('height')).toBe('1440')
+    expect(canvas.attributes('data-logical-width')).toBe('2560')
+    expect(canvas.attributes('data-logical-height')).toBe('1440')
+    expect(canvas.attributes('style')).toContain('--preview-scale: 1')
+  })
+
   it('never assigns a source to an unavailable side', async () => {
     const wrapper = mountPreview(
       portfolioProjects.find((project) => project.slug === 'travel-gear-store'),
@@ -155,12 +168,23 @@ describe('demo preview host', () => {
     await fullscreenButton.trigger('click')
     await flushPromises()
     expect(requestFullscreen).toHaveBeenCalledOnce()
+    const previewStage = wrapper.find('.preview-stage').element
+    expect(requestFullscreen.mock.contexts[0]).toBe(previewStage)
+    expect(fullscreenElement).toBe(previewStage)
+    expect(fullscreenElement).not.toBe(wrapper.find('.preview-page').element)
+    expect(fullscreenElement).not.toBe(document.documentElement)
     expect(wrapper.text()).toContain('退出全屏')
+    const fullscreenControls = wrapper.findAll(
+      '.preview-fullscreen-controls .fullscreen-control-button',
+    )
+    expect(fullscreenControls).toHaveLength(2)
+    expect(fullscreenControls.map((button) => button.text())).toEqual([
+      '重置数据',
+      '退出全屏',
+    ])
+    expect(previewStage.contains(fullscreenControls[1].element)).toBe(true)
 
-    await wrapper
-      .findAll('.toolbar-button')
-      .find((button) => button.text().includes('退出全屏'))
-      .trigger('click')
+    await fullscreenControls[1].trigger('click')
     await flushPromises()
     expect(exitFullscreen).toHaveBeenCalledOnce()
     expect(wrapper.text()).toContain('全屏预览')
@@ -168,21 +192,21 @@ describe('demo preview host', () => {
   })
 
   it('uses Escape to exit fullscreen without changing preview context', async () => {
-    const exitFullscreen = vi.fn(async () => {})
-    Object.defineProperty(document, 'fullscreenElement', {
-      configurable: true,
-      get: () => document.body,
-    })
-    Object.defineProperty(document, 'exitFullscreen', {
-      configurable: true,
-      value: exitFullscreen,
-    })
-
     const wrapper = mountPreview(availableProject, {
       initialSide: 'admin',
       autoStart: true,
     })
     await nextTick()
+    const previewStage = wrapper.find('.preview-stage').element
+    const exitFullscreen = vi.fn(async () => {})
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => previewStage,
+    })
+    Object.defineProperty(document, 'exitFullscreen', {
+      configurable: true,
+      value: exitFullscreen,
+    })
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
 
