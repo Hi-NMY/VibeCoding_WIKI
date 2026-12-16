@@ -3,7 +3,7 @@
     v-if="project && validSide"
     :project="project"
     :initial-side="side"
-    :auto-start="route.query.start === '1'"
+    :auto-start="true"
   />
   <UnavailableMessage
     v-else
@@ -14,7 +14,6 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
 
 import DemoPreview from '@/components/DemoPreview.vue'
 import UnavailableMessage from '@/components/UnavailableMessage.vue'
@@ -31,7 +30,6 @@ const props = defineProps({
   },
 })
 
-const route = useRoute()
 const project = computed(() => findProjectBySlug(props.slug))
 const validSide = computed(() => ['front', 'admin'].includes(props.side))
 </script>

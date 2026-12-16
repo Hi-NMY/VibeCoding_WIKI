@@ -10,7 +10,7 @@ test('preview host keeps context across control and keyboard fullscreen exits', 
     }
   })
 
-  await page.goto('/')
+  await page.goto('http://127.0.0.1:4199/')
   await page.getByRole('button', { name: '加载演示' }).click()
   const frame = page.locator('iframe')
   await expect(frame).toBeVisible()
@@ -34,19 +34,20 @@ test('preview host keeps context across control and keyboard fullscreen exits', 
   expect(consoleErrors).toEqual([])
 })
 
-test('versioned reset request is acknowledged and reflected in the host', async ({
-  page,
-}) => {
-  await page.goto('/')
+test('versioned reset request is acknowledged and reflected in the host', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4199/')
   await page.getByRole('button', { name: '加载演示' }).click()
   await expect(page.locator('iframe')).toBeVisible()
+  await expect(
+    page.locator('.preview-toolbar').getByRole('button', { name: '重置数据' }),
+  ).toBeEnabled()
 
   await page.locator('.preview-toolbar').getByRole('button', { name: '重置数据' }).click()
   await expect(page.getByRole('status').filter({ hasText: '演示数据已重置' })).toBeVisible()
 })
 
 test('runtime failure leaves side and project navigation usable', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('http://127.0.0.1:4199/')
   await page.getByRole('button', { name: /管理端/ }).click()
   await page.getByRole('button', { name: '加载演示' }).click()
 
@@ -54,10 +55,7 @@ test('runtime failure leaves side and project navigation usable', async ({ page 
   await expect(page.getByText('Fixture runtime failure')).toBeVisible()
 
   await page.getByRole('button', { name: /用户端/ }).click()
-  await expect(page.locator('iframe')).toHaveAttribute(
-    'src',
-    /portfolioSide=front/,
-  )
+  await expect(page.locator('iframe')).toHaveAttribute('src', /portfolioSide=front/)
 
   await page.getByRole('link', { name: '返回项目案例' }).first().click()
   await expect(page.getByRole('heading', { name: 'Fixture project detail reached' })).toBeVisible()

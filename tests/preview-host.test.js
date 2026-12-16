@@ -4,15 +4,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 import DemoPreview from '../apps/portfolio/src/components/DemoPreview.vue'
 import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+import { createPreviewReady } from '../apps/portfolio/src/lib/previewMessages.js'
 
 const RouterLinkStub = {
   props: ['to'],
   template: '<a :data-to="String(to)"><slot /></a>',
 }
 
-const sourceProject = portfolioProjects.find(
-  (project) => project.slug === 'pet-toy-store',
-)
+const sourceProject = portfolioProjects.find((project) => project.slug === 'pet-toy-store')
 const availableProject = {
   ...sourceProject,
   front: {
@@ -28,6 +27,21 @@ const availableProject = {
 }
 
 const wrappers = []
+
+async function signalPreviewReady(wrapper, overrides = {}) {
+  const iframe = wrapper.find('iframe').element
+  const src = new URL(iframe.getAttribute('src'), 'http://localhost')
+  const data = createPreviewReady({
+    projectSlug: 'pet-toy-store',
+    side: src.pathname.includes('/admin/') ? 'admin' : 'front',
+    requestId: src.searchParams.get('previewRequest'),
+    ...overrides,
+  })
+  const event = new MessageEvent('message', { data })
+  Object.defineProperty(event, 'source', { configurable: true, value: iframe.contentWindow })
+  window.dispatchEvent(event)
+  await nextTick()
+}
 
 function mountPreview(project = availableProject, options = {}) {
   const wrapper = mount(DemoPreview, {
@@ -54,6 +68,7 @@ afterEach(() => {
     wrappers.pop().unmount()
   }
   document.body.innerHTML = ''
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -75,7 +90,7 @@ describe('demo preview host', () => {
   it('mounts only one iframe while switching sides', async () => {
     const wrapper = mountPreview(availableProject, { autoStart: true })
     await nextTick()
-    await wrapper.find('iframe').trigger('load')
+    await signalPreviewReady(wrapper)
     expect(wrapper.findAll('iframe')).toHaveLength(1)
 
     await wrapper.findAll('.side-switcher button')[1].trigger('click')
@@ -94,6 +109,10 @@ describe('demo preview host', () => {
     expect(canvas.attributes('data-logical-width')).toBe('2560')
     expect(canvas.attributes('data-logical-height')).toBe('1440')
     expect(canvas.attributes('style')).toContain('--preview-scale: 1')
+    expect(wrapper.find('.preview-project-cover').attributes('data-project-visual')).toBe('cover')
+    expect(wrapper.find('.preview-project-cover').attributes('data-project-slug')).toBe(
+      'pet-toy-store',
+    )
   })
 
   it('never assigns a source to an unavailable side', async () => {
@@ -118,6 +137,30 @@ describe('demo preview host', () => {
 
     await wrapper.find('.failure-actions .primary-button').trigger('click')
     expect(wrapper.text()).toContain('正在加载演示')
+  })
+
+  it('requires matching readiness and keeps a missing first frame recoverable', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountPreview(availableProject, { autoStart: true })
+    await nextTick()
+
+    await wrapper.find('iframe').trigger('load')
+    expect(wrapper.text()).toContain('正在加载演示')
+
+    await signalPreviewReady(wrapper, { requestId: 'stale-request' })
+    expect(wrapper.text()).toContain('正在加载演示')
+
+    await signalPreviewReady(wrapper)
+    expect(wrapper.text()).not.toContain('正在加载演示')
+    expect(wrapper.find('.preview-overlay').exists()).toBe(false)
+
+    await wrapper.findAll('.side-switcher button')[1].trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('正在加载演示')
+    vi.advanceTimersByTime(10_000)
+    await nextTick()
+    expect(wrapper.text()).toContain('演示运行失败')
+    expect(wrapper.text()).toContain('重新加载')
   })
 
   it('omits reset for unsupported demos and shows the assistive reason', () => {
@@ -178,10 +221,7 @@ describe('demo preview host', () => {
       '.preview-fullscreen-controls .fullscreen-control-button',
     )
     expect(fullscreenControls).toHaveLength(2)
-    expect(fullscreenControls.map((button) => button.text())).toEqual([
-      '重置数据',
-      '退出全屏',
-    ])
+    expect(fullscreenControls.map((button) => button.text())).toEqual(['重置数据', '退出全屏'])
     expect(previewStage.contains(fullscreenControls[1].element)).toBe(true)
 
     await fullscreenControls[1].trigger('click')

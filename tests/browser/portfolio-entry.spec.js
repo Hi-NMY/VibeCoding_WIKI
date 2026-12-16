@@ -81,7 +81,7 @@ async function readMountFrames(page, finalSelector) {
 }
 
 for (const viewport of entryViewports) {
-  test(`catalog first visit never mounts the site header at ${viewport.name}`, async ({
+  test(`catalog first visit mounts the persistent portfolio header at ${viewport.name}`, async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -97,9 +97,9 @@ for (const viewport of entryViewports) {
     const headerMutations = result.mutations.filter((entry) => entry.header)
     const catalogFrames = result.frames.filter((frame) => frame.catalog)
 
-    expect(result.hasHeader).toBe(false)
-    expect(headerFrames).toHaveLength(0)
-    expect(headerMutations).toHaveLength(0)
+    expect(result.hasHeader).toBe(true)
+    expect(headerFrames.length).toBeGreaterThan(0)
+    expect(headerMutations.length).toBeGreaterThan(0)
     expect(result.frames.length).toBeGreaterThan(2)
     expect(catalogFrames.length).toBeGreaterThan(1)
     await expect(page).toHaveURL(`${portfolioUrl}/projects`)
@@ -108,13 +108,15 @@ for (const viewport of entryViewports) {
   })
 }
 
-test('root redirect resolves directly into the catalog without a header', async ({ page }) => {
+test('root redirect resolves directly into the catalog with the persistent header', async ({
+  page,
+}) => {
   await recordMountFrames(page)
   await page.goto(`${portfolioUrl}/`, { waitUntil: 'domcontentloaded' })
   const result = await readMountFrames(page, '.catalog-shell')
 
-  expect(result.hasHeader).toBe(false)
-  expect(result.frames.filter((frame) => frame.header)).toHaveLength(0)
+  expect(result.hasHeader).toBe(true)
+  expect(result.frames.filter((frame) => frame.header).length).toBeGreaterThan(0)
   await expect(page).toHaveURL(`${portfolioUrl}/projects`)
 })
 

@@ -151,7 +151,7 @@
                 :src="getProjectScreenshot(project)"
                 :alt="project.screenshotAlt"
                 :data-project-slug="project.slug"
-                :style="sharedTransitionStyle(project.slug)"
+                data-project-visual="catalog"
                 :fetchpriority="index < 3 ? 'high' : 'auto'"
                 decoding="sync"
               />
@@ -207,11 +207,7 @@ import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { portfolioProjects } from '@/data/projects'
 import { projectDetailPath } from '@/router'
-import {
-  getProjectTransitionName,
-  runSharedViewTransition,
-  waitForProjectImage,
-} from '@/utils/catalogMotion'
+import { restoreCatalogFocus, restoreCatalogPosition } from '@/utils/catalogMotion'
 
 const props = defineProps({
   projects: {
@@ -229,7 +225,6 @@ const businessType = ref(memory.businessType)
 const framework = ref(memory.framework)
 const previewSide = ref(memory.previewSide)
 const firstEntry = ref(!memory.hasEnteredCatalog)
-const transitioningSlug = ref(memory.returnSlug)
 const profileOpen = ref(false)
 const railExpanded = ref(true)
 const waterfall = ref(null)
@@ -332,12 +327,6 @@ function clearFilters() {
   syncFilters()
 }
 
-function sharedTransitionStyle(slug) {
-  return transitioningSlug.value === slug
-    ? { viewTransitionName: getProjectTransitionName(slug) }
-    : undefined
-}
-
 async function openProject(event, project) {
   if (
     event.metaKey ||
@@ -357,19 +346,19 @@ async function openProject(event, project) {
     framework: framework.value,
     previewSide: previewSide.value,
     scrollY,
-    returnSlug: '',
+    sourceSlug: project.slug,
+    sourceViewport: { width: window.innerWidth, height: window.innerHeight },
+    hasEnteredCatalog: true,
   })
 
-  transitioningSlug.value = project.slug
   emit('project-open', project.slug)
-  await nextTick()
-
-  await runSharedViewTransition(async () => {
-    await router.push(projectDetailPath(project.slug))
-    await nextTick()
-    await waitForProjectImage(project.slug)
+  await router.push({
+    path: projectDetailPath(project.slug),
+    state: {
+      portfolioSourceSlug: project.slug,
+      portfolioReturnToCatalog: true,
+    },
   })
-  document.querySelector('#case-title')?.focus?.({ preventScroll: true })
 }
 
 function goToCatalog() {
@@ -390,7 +379,22 @@ onMounted(() => {
     narrowViewportQuery.addEventListener?.('change', handleViewportChange)
   }
 
-  nextTick().then(releaseFirstEntryMotion)
+  nextTick()
+    .then(
+      () =>
+        new Promise((resolve) => {
+          globalThis.requestAnimationFrame?.(resolve) ?? setTimeout(resolve, 16)
+        }),
+    )
+    .then(() => {
+      releaseFirstEntryMotion()
+      const snapshot = readCatalogMemory()
+      if (!snapshot.sourceSlug) {
+        return
+      }
+      restoreCatalogPosition(snapshot.sourceSlug, snapshot.scrollY)
+      restoreCatalogFocus(snapshot.sourceSlug)
+    })
 })
 
 onUpdated(scheduleProjectReflow)
