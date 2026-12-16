@@ -26,12 +26,12 @@ describe('portfolio router', () => {
 
     await router.push('/projects')
     expect(router.currentRoute.value.name).toBe('projects')
-    expect(router.currentRoute.value.meta.appHeader).toBe(true)
+    expect(router.currentRoute.value.meta.appHeader).toBeUndefined()
 
     await router.push('/projects/pet-toy-store')
     expect(router.currentRoute.value.name).toBe('project')
     expect(router.currentRoute.value.params.slug).toBe('pet-toy-store')
-    expect(router.currentRoute.value.meta.appHeader).toBe(true)
+    expect(router.currentRoute.value.meta.appHeader).toBeUndefined()
 
     await router.push('/preview/pet-toy-store/admin')
     expect(router.currentRoute.value.name).toBe('preview')
@@ -39,7 +39,7 @@ describe('portfolio router', () => {
       slug: 'pet-toy-store',
       side: 'admin',
     })
-    expect(router.currentRoute.value.meta.appHeader).toBe(true)
+    expect(router.currentRoute.value.meta.appHeader).toBeUndefined()
   })
 
   it('keeps unknown project slugs on an explicit unavailable route', async () => {

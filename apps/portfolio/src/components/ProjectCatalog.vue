@@ -38,18 +38,22 @@
       </button>
 
       <div id="rail-search-panel" class="rail-content" :class="{ 'is-open': railExpanded }">
-        <header class="rail-heading">
-          <p>作品目录</p>
-          <h1>找到适合你的项目界面</h1>
-          <span>先看真实页面，再判断业务与实现范围。</span>
-        </header>
-
         <form class="rail-filters" @submit.prevent>
-          <label class="rail-field">
-            <span>搜索项目</span>
+          <div class="rail-field rail-search-field">
+            <div class="rail-search-heading">
+              <label for="catalog-project-search">搜索项目</label>
+              <span
+                class="result-summary"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                >{{ resultSummary }}</span
+              >
+            </div>
             <span class="rail-input-shell">
               <Search :size="17" aria-hidden="true" />
               <input
+                id="catalog-project-search"
                 :value="search"
                 type="search"
                 placeholder="输入项目标题"
@@ -57,26 +61,32 @@
                 @input="setSearch($event.target.value)"
               />
             </span>
-          </label>
+          </div>
 
           <label class="rail-field">
             <span>业务类型</span>
-            <select :value="businessType" @change="setBusinessType($event.target.value)">
-              <option value="">全部业务</option>
-              <option v-for="type in businessTypes" :key="type" :value="type">
-                {{ type }}
-              </option>
-            </select>
+            <span class="rail-select-shell">
+              <select :value="businessType" @change="setBusinessType($event.target.value)">
+                <option value="">全部业务</option>
+                <option v-for="type in businessTypes" :key="type" :value="type">
+                  {{ type }}
+                </option>
+              </select>
+              <ChevronDown class="rail-select-arrow" :size="16" aria-hidden="true" />
+            </span>
           </label>
 
           <label class="rail-field">
             <span>技术框架</span>
-            <select :value="framework" @change="setFramework($event.target.value)">
-              <option value="">全部框架</option>
-              <option v-for="item in frameworks" :key="item" :value="item">
-                {{ item }}
-              </option>
-            </select>
+            <span class="rail-select-shell">
+              <select :value="framework" @change="setFramework($event.target.value)">
+                <option value="">全部框架</option>
+                <option v-for="item in frameworks" :key="item" :value="item">
+                  {{ item }}
+                </option>
+              </select>
+              <ChevronDown class="rail-select-arrow" :size="16" aria-hidden="true" />
+            </span>
           </label>
 
           <fieldset class="side-filter-field">
@@ -114,20 +124,12 @@
 
         <div class="rail-note">
           <strong>展示说明</strong>
-          <p>线上演示仅使用前端 mock 数据，不连接真实后端或支付服务。</p>
+          <p>数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记</p>
         </div>
       </div>
     </aside>
 
     <main class="waterfall-main">
-      <header class="waterfall-header">
-        <div>
-          <h2>项目界面</h2>
-          <p>真实 C 端首页作为展示样本，项目范围和演示入口放在打开后的详情中。</p>
-        </div>
-        <p class="result-summary" aria-live="polite">{{ resultSummary }}</p>
-      </header>
-
       <div ref="waterfall" class="waterfall-stage">
         <TransitionGroup
           name="project-flow"
@@ -137,44 +139,53 @@
           data-motion="project-flow"
           @after-leave="scheduleProjectReflow"
           @after-enter="scheduleProjectReflow"
+          @before-leave="finishEntryCardAnimation"
         >
           <article
             v-for="(project, index) in filteredProjects"
             :key="project.slug"
             class="project-sample"
+            :class="{ 'is-entry-card': shouldAnimateEntryCard(project.slug) }"
             :data-project-slug="project.slug"
             :style="{ '--flow-order': index }"
+            @animationend="finishEntryCardAnimation"
             @transitionend="handleProjectTransitionEnd"
           >
-            <figure class="sample-screen" data-preview-ratio="16:10">
-              <img
-                :src="getProjectScreenshot(project)"
-                :alt="project.screenshotAlt"
-                :data-project-slug="project.slug"
-                data-project-visual="catalog"
-                :fetchpriority="index < 3 ? 'high' : 'auto'"
-                decoding="sync"
-              />
-            </figure>
+            <a
+              class="project-card-link"
+              :href="projectDetailPath(project.slug)"
+              :aria-labelledby="`catalog-project-title-${project.slug}`"
+              @pointerenter="prepareProjectCard(project.slug, $event)"
+              @focus="prepareProjectCard(project.slug, $event)"
+              @click="openProject($event, project)"
+            >
+              <figure class="sample-screen" data-preview-ratio="16:10">
+                <img
+                  :src="getProjectScreenshot(project)"
+                  :alt="project.screenshotAlt"
+                  :data-project-slug="project.slug"
+                  data-project-visual="catalog"
+                  :fetchpriority="index < 3 ? 'high' : 'auto'"
+                  decoding="sync"
+                  @load="prepareProjectImage(project.slug, $event.currentTarget)"
+                />
+              </figure>
 
-            <div class="sample-copy">
-              <h2>{{ project.title }}</h2>
-              <p class="sample-summary">{{ project.cardSummary }}</p>
-              <div class="sample-meta">
-                <span>{{ project.frameworkSummary }}</span>
-                <time :datetime="project.updatedAt"
-                  >更新于 {{ formatDate(project.updatedAt) }}</time
-                >
+              <div class="sample-copy">
+                <h2 :id="`catalog-project-title-${project.slug}`">{{ project.title }}</h2>
+                <p class="sample-summary">{{ project.cardSummary }}</p>
+                <div class="sample-meta">
+                  <span>{{ project.frameworkSummary }}</span>
+                  <time :datetime="project.updatedAt"
+                    >更新于 {{ formatDate(project.updatedAt) }}</time
+                  >
+                </div>
+                <span class="project-open">
+                  查看项目
+                  <ArrowRight :size="17" aria-hidden="true" />
+                </span>
               </div>
-              <a
-                class="project-open"
-                :href="projectDetailPath(project.slug)"
-                @click="openProject($event, project)"
-              >
-                查看项目
-                <ArrowRight :size="17" aria-hidden="true" />
-              </a>
-            </div>
+            </a>
           </article>
         </TransitionGroup>
       </div>
@@ -197,8 +208,15 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
-import { ArrowRight, ChevronRight, RotateCcw, Search, SlidersHorizontal } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+} from '@lucide/vue'
 import { useRouter } from 'vue-router'
 
 import AuthorProfilePanel from '@/components/AuthorProfilePanel.vue'
@@ -207,7 +225,15 @@ import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { portfolioProjects } from '@/data/projects'
 import { projectDetailPath } from '@/router'
-import { restoreCatalogFocus, restoreCatalogPosition } from '@/utils/catalogMotion'
+import {
+  claimCatalogFirstPresentation,
+  restoreCatalogFocus,
+  restoreCatalogPosition,
+} from '@/utils/catalogMotion'
+import {
+  navigateWithProjectMask,
+  prepareProjectImage,
+} from '@/utils/projectVisualMotion'
 
 const props = defineProps({
   projects: {
@@ -219,20 +245,41 @@ const props = defineProps({
 const emit = defineEmits(['filters-change', 'project-open'])
 const router = useRouter()
 const memory = readCatalogMemory()
+const firstEntry = claimCatalogFirstPresentation()
+const entryCardSlugs = ref(
+  new Set(firstEntry ? props.projects.map((project) => project.slug) : []),
+)
 
 const search = ref(memory.search)
 const businessType = ref(memory.businessType)
 const framework = ref(memory.framework)
 const previewSide = ref(memory.previewSide)
-const firstEntry = ref(!memory.hasEnteredCatalog)
 const profileOpen = ref(false)
 const railExpanded = ref(true)
 const waterfall = ref(null)
 
 let narrowViewportQuery
-let catalogActive = true
 let pendingProjectRects = new Map()
 let reflowFrame = 0
+
+function shouldAnimateEntryCard(slug) {
+  return entryCardSlugs.value.has(slug)
+}
+
+function prepareProjectCard(slug, event) {
+  prepareProjectImage(slug, event.currentTarget.querySelector('.sample-screen img'))
+}
+
+function finishEntryCardAnimation(source) {
+  const card = source?.currentTarget?.dataset?.projectSlug ? source.currentTarget : source
+  const slug = card?.dataset?.projectSlug
+  if (!slug || !entryCardSlugs.value.has(slug)) {
+    return
+  }
+  const remaining = new Set(entryCardSlugs.value)
+  remaining.delete(slug)
+  entryCardSlugs.value = remaining
+}
 
 const sideOptions = [
   { value: '', label: '全部' },
@@ -328,12 +375,16 @@ function clearFilters() {
 }
 
 async function openProject(event, project) {
+  const link = event.currentTarget
   if (
     event.metaKey ||
     event.ctrlKey ||
     event.shiftKey ||
     event.altKey ||
-    (typeof event.button === 'number' && event.button !== 0)
+    event.defaultPrevented ||
+    (typeof event.button === 'number' && event.button !== 0) ||
+    link?.target === '_blank' ||
+    link?.hasAttribute('download')
   ) {
     return
   }
@@ -352,12 +403,18 @@ async function openProject(event, project) {
   })
 
   emit('project-open', project.slug)
-  await router.push({
-    path: projectDetailPath(project.slug),
-    state: {
-      portfolioSourceSlug: project.slug,
-      portfolioReturnToCatalog: true,
-    },
+  await navigateWithProjectMask({
+    slug: project.slug,
+    direction: 'forward',
+    sourceElement: link.querySelector('.sample-screen img'),
+    navigate: () =>
+      router.push({
+        path: projectDetailPath(project.slug),
+        state: {
+          portfolioSourceSlug: project.slug,
+          portfolioReturnToCatalog: true,
+        },
+      }),
   })
 }
 
@@ -373,61 +430,30 @@ function handleViewportChange(event) {
 
 onMounted(() => {
   rememberCatalogState({ hasEnteredCatalog: true })
+  document
+    .querySelectorAll('.project-sample[data-project-slug] [data-project-visual="catalog"]')
+    .forEach((image) => {
+      prepareProjectImage(image.closest('.project-sample')?.dataset.projectSlug, image)
+    })
   narrowViewportQuery = window.matchMedia?.('(max-width: 900px)')
   if (narrowViewportQuery) {
     railExpanded.value = !narrowViewportQuery.matches
     narrowViewportQuery.addEventListener?.('change', handleViewportChange)
   }
 
-  nextTick()
-    .then(
-      () =>
-        new Promise((resolve) => {
-          globalThis.requestAnimationFrame?.(resolve) ?? setTimeout(resolve, 16)
-        }),
-    )
-    .then(() => {
-      releaseFirstEntryMotion()
-      const snapshot = readCatalogMemory()
-      if (!snapshot.sourceSlug) {
-        return
-      }
-      restoreCatalogPosition(snapshot.sourceSlug, snapshot.scrollY)
-      restoreCatalogFocus(snapshot.sourceSlug)
-    })
+  const snapshot = readCatalogMemory()
+  if (snapshot.sourceSlug) {
+    restoreCatalogPosition(snapshot.sourceSlug, snapshot.scrollY)
+    restoreCatalogFocus(snapshot.sourceSlug)
+  }
 })
 
 onUpdated(scheduleProjectReflow)
 
 onBeforeUnmount(() => {
-  catalogActive = false
   cancelAnimationFrame(reflowFrame)
   narrowViewportQuery?.removeEventListener?.('change', handleViewportChange)
 })
-
-function releaseFirstEntryMotion() {
-  if (!firstEntry.value) {
-    return
-  }
-
-  const animatedElements = document.querySelectorAll(
-    '.is-first-entry .control-rail, .is-first-entry .project-sample',
-  )
-  const animations = Array.from(animatedElements).flatMap(
-    (element) => element.getAnimations?.() ?? [],
-  )
-
-  if (!animations.length) {
-    firstEntry.value = false
-    return
-  }
-
-  Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
-    if (catalogActive) {
-      firstEntry.value = false
-    }
-  })
-}
 
 function captureProjectRects() {
   const root = waterfall.value

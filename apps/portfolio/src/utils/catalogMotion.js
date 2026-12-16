@@ -1,3 +1,17 @@
+let firstCatalogPresentationClaimed = false
+
+export function claimCatalogFirstPresentation() {
+  if (firstCatalogPresentationClaimed) {
+    return false
+  }
+  firstCatalogPresentationClaimed = true
+  return true
+}
+
+export function resetCatalogFirstPresentation() {
+  firstCatalogPresentationClaimed = false
+}
+
 export function prefersReducedMotion(
   mediaQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -38,6 +52,6 @@ export function restoreCatalogFocus(slug) {
   const card = document.querySelector(
     `[data-project-visual="catalog"][data-project-slug="${slug}"]`,
   )
-  const target = card?.closest('.project-sample')?.querySelector('.project-open')
+  const target = card?.closest('.project-sample')?.querySelector('.project-card-link')
   target?.focus?.({ preventScroll: true })
 }
