@@ -71,8 +71,6 @@ async function prepareScreenshot(page, frame) {
 
 async function openUserPreviewFromHost(page) {
   await page.goto('/preview/pet-toy-store/front')
-  await expect(page.locator('iframe.preview-frame')).toHaveCount(0)
-  await page.getByRole('button', { name: '加载演示' }).click()
   const iframe = page.locator('iframe.preview-frame')
   await expect(iframe).toBeVisible()
   const frame = page.frameLocator('iframe.preview-frame')
@@ -183,10 +181,10 @@ for (const viewport of viewports) {
     await page.goto('/projects')
     await expect(page.locator('.catalog-shell')).toBeVisible()
     const firstVisit = await page.evaluate(() => window.__staticPetToyProbe)
-    expect(firstVisit.hasHeader).toBe(false)
+    expect(firstVisit.hasHeader).toBe(true)
     expect(
       [...firstVisit.frames, ...firstVisit.mutations].filter((entry) => entry.header),
-    ).toHaveLength(0)
+    ).not.toHaveLength(0)
 
     await page.goto('/projects/pet-toy-store')
     await expect(page.getByRole('link', { name: /打开用户端/ })).toBeVisible()
@@ -219,9 +217,7 @@ for (const viewport of viewports) {
     await expect(petCard).toContainText('当前宠物')
 
     await setHash(frame, '#/products')
-    await expect(
-      frame.getByRole('heading', { name: /找到它的.*那一类好玩具/ }),
-    ).toBeVisible()
+    await expect(frame.getByRole('heading', { name: /找到它的.*那一类好玩具/ })).toBeVisible()
     await frame.getByPlaceholder('搜索商品或分类').fill('恐龙')
     await frame.getByRole('button', { name: '搜索', exact: true }).click()
     await expect(frame.locator('.product-card').filter({ hasText: '绿背小恐龙' })).toBeVisible()
@@ -284,9 +280,7 @@ for (const viewport of viewports) {
     await page.screenshot({
       path: join(qaDirectory, `${viewport.name}-admin-workbench.png`),
     })
-    await expect(
-      admin.locator('p:visible').filter({ hasText: '今日成交额' }).first(),
-    ).toBeVisible()
+    await expect(admin.locator('p:visible').filter({ hasText: '今日成交额' }).first()).toBeVisible()
 
     await setHash(admin, '#/admin/inventory-records')
     await expect(admin.getByRole('heading', { name: '库存变动明细' })).toBeVisible()
@@ -340,9 +334,7 @@ for (const viewport of viewports) {
     await expect(refundDialog).toBeHidden()
 
     await page.getByRole('button', { name: '重置数据' }).click()
-    await expect(
-      page.getByRole('status').filter({ hasText: '演示数据已重置' }),
-    ).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: '演示数据已重置' })).toBeVisible()
     await expect(admin.getByRole('heading', { name: '欢迎回来' })).toBeVisible()
     await expect(admin.getByAltText('图形验证码')).toBeVisible()
     await admin.getByPlaceholder('请输入用户名').fill('admin')

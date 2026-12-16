@@ -4,7 +4,7 @@ const repoRoot = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'static-pet-toy.spec.js',
+  testMatch: /(?:static-pet-toy|portfolio-navigation)\.spec\.js/,
   fullyParallel: false,
   workers: 1,
   timeout: 120_000,

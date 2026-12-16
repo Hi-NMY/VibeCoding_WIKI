@@ -45,12 +45,7 @@
           <RotateCcw :size="17" aria-hidden="true" />
           {{ resetState === 'pending' ? '正在重置' : '重置数据' }}
         </button>
-        <p
-          v-else
-          :id="`reset-status-${currentSide}`"
-          class="reset-unavailable"
-          role="note"
-        >
+        <p v-else :id="`reset-status-${currentSide}`" class="reset-unavailable" role="note">
           当前演示不支持重置
         </p>
         <button
@@ -89,9 +84,7 @@
         <Play :size="34" aria-hidden="true" />
         <h2>准备打开{{ currentSideLabel }}</h2>
         <p>演示应用会在你确认后按需加载。</p>
-        <button class="primary-button" type="button" @click="startPreview">
-          加载演示
-        </button>
+        <button class="primary-button" type="button" @click="startPreview">加载演示</button>
       </div>
 
       <template v-else>
@@ -106,6 +99,7 @@
               ref="iframeRef"
               :key="`${currentSide}-${reloadToken}`"
               class="preview-frame"
+              :class="{ 'is-ready': loadState === 'loaded' }"
               :src="iframeSrc"
               :title="`${project.title} ${currentSideLabel}演示`"
               width="2560"
@@ -117,17 +111,20 @@
             ></iframe>
           </div>
 
-          <div
-            v-if="loadState === 'loading'"
-            class="preview-overlay"
-            role="status"
-            aria-live="polite"
+          <figure
+            class="preview-project-cover"
+            :class="{ 'is-revealed': loadState === 'loaded' }"
+            :data-project-slug="project.slug"
+            data-project-visual="cover"
           >
-            <LoaderCircle class="spin" :size="26" aria-hidden="true" />
-            <span>正在加载演示</span>
-          </div>
+            <img :src="getProjectScreenshot(project)" alt="" draggable="false" />
+            <figcaption v-if="loadState === 'loading'" role="status" aria-live="polite">
+              <LoaderCircle class="spin" :size="26" aria-hidden="true" />
+              <span>正在加载演示</span>
+            </figcaption>
+          </figure>
 
-          <div v-else-if="loadState === 'failed'" class="preview-overlay failure-preview">
+          <div v-if="loadState === 'failed'" class="preview-overlay failure-preview">
             <CircleAlert :size="30" aria-hidden="true" />
             <h2>演示运行失败</h2>
             <p>{{ failureMessage || '演示未能正常启动，请重试或返回项目详情。' }}</p>
@@ -153,11 +150,7 @@
               <RotateCcw :size="16" aria-hidden="true" />
               {{ resetState === 'pending' ? '正在重置' : '重置数据' }}
             </button>
-            <button
-              class="fullscreen-control-button"
-              type="button"
-              @click="toggleFullscreen"
-            >
+            <button class="fullscreen-control-button" type="button" @click="toggleFullscreen">
               <Minimize2 :size="16" aria-hidden="true" />
               退出全屏
             </button>
@@ -198,6 +191,7 @@ import {
   createResetRequest,
   parsePreviewMessage,
 } from '@/lib/previewMessages'
+import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { getPreviewEntry } from '@/data/projects'
 import { projectDetailPath } from '@/router'
 
@@ -233,10 +227,12 @@ const loadState = ref('idle')
 const resetState = ref('idle')
 const resetAnnouncement = ref('')
 const activeResetRequestId = ref('')
+const activePreviewRequestId = ref('')
 const failureMessage = ref('')
 const reloadToken = ref(0)
 const isFullscreen = ref(false)
 let resetTimeout
+let readyTimeout
 let resizeObserver
 
 const currentSideConfig = computed(() => props.project[currentSide.value])
@@ -249,7 +245,14 @@ const currentSideLabel = computed(
   () => sides.find((side) => side.key === currentSide.value)?.label ?? '用户端',
 )
 
-function previewUrl() {
+function createPreviewRequestId() {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `preview-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  )
+}
+
+function previewUrl(requestId) {
   const entry = getPreviewEntry(props.project, currentSide.value)
   if (!entry) {
     return ''
@@ -259,22 +262,42 @@ function previewUrl() {
   url.searchParams.set('portfolioProject', props.project.slug)
   url.searchParams.set('portfolioSide', currentSide.value)
   url.searchParams.set('previewProtocol', '1')
+  url.searchParams.set('previewRequest', requestId)
   return url.pathname + url.search + url.hash
+}
+
+function clearReadyTimeout() {
+  clearTimeout(readyTimeout)
+  readyTimeout = undefined
+}
+
+function waitForPreviewReady() {
+  clearReadyTimeout()
+  readyTimeout = setTimeout(() => {
+    if (loadState.value === 'loading') {
+      showRuntimeFailure('演示未能报告首帧就绪，请重试或返回项目详情。')
+    }
+  }, 10_000)
 }
 
 function startPreview() {
   if (!props.project[currentSide.value].available) {
     iframeSrc.value = ''
+    activePreviewRequestId.value = ''
     return
   }
-  iframeSrc.value = previewUrl()
+  activePreviewRequestId.value = createPreviewRequestId()
+  iframeSrc.value = previewUrl(activePreviewRequestId.value)
   loadState.value = 'loading'
   resetState.value = 'idle'
   failureMessage.value = ''
+  waitForPreviewReady()
 }
 
 function stopPreview() {
+  clearReadyTimeout()
   iframeSrc.value = ''
+  activePreviewRequestId.value = ''
   loadState.value = 'idle'
   resetState.value = 'idle'
   resetAnnouncement.value = ''
@@ -297,9 +320,7 @@ function selectSide(side) {
 }
 
 function handleIframeLoad() {
-  if (loadState.value === 'loading') {
-    loadState.value = 'loaded'
-  }
+  // A transport load can precede the demonstration's initial usable frame.
 }
 
 function showRuntimeFailure(message = '') {
@@ -310,9 +331,7 @@ function showRuntimeFailure(message = '') {
 
 function retryPreview() {
   reloadToken.value += 1
-  loadState.value = 'loading'
-  failureMessage.value = ''
-  resetState.value = 'idle'
+  startPreview()
 }
 
 function syncCanvasScale() {
@@ -325,10 +344,7 @@ function syncCanvasScale() {
   if (!width || !height) {
     return
   }
-  previewScale.value = Math.min(
-    width / LOGICAL_CANVAS_WIDTH,
-    height / LOGICAL_CANVAS_HEIGHT,
-  )
+  previewScale.value = Math.min(width / LOGICAL_CANVAS_WIDTH, height / LOGICAL_CANVAS_HEIGHT)
 }
 
 function observePreviewStage(stage) {
@@ -398,7 +414,18 @@ function handlePreviewMessage(event) {
   }
 
   if (message.type === PREVIEW_MESSAGE_TYPES.RUNTIME_ERROR) {
-    showRuntimeFailure(message.message)
+    if (!message.requestId || message.requestId === activePreviewRequestId.value) {
+      showRuntimeFailure(message.message)
+    }
+    return
+  }
+
+  if (message.type === PREVIEW_MESSAGE_TYPES.READY) {
+    if (message.requestId !== activePreviewRequestId.value || loadState.value !== 'loading') {
+      return
+    }
+    clearReadyTimeout()
+    loadState.value = 'loaded'
     return
   }
 
@@ -452,9 +479,6 @@ onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   window.addEventListener('resize', syncCanvasScale)
   document.addEventListener('fullscreenchange', syncFullscreenState)
-  if (props.autoStart && props.project[currentSide.value].available) {
-    startPreview()
-  }
 })
 
 onBeforeUnmount(() => {
@@ -468,4 +492,8 @@ onBeforeUnmount(() => {
     document.exitFullscreen().catch(() => {})
   }
 })
+
+if (props.autoStart && props.project[currentSide.value].available) {
+  startPreview()
+}
 </script>

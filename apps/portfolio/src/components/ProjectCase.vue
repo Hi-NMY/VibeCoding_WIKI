@@ -11,7 +11,7 @@
           :src="getProjectScreenshot(project)"
           :alt="project.screenshotAlt"
           :data-project-slug="project.slug"
-          :style="{ viewTransitionName: getProjectTransitionName(project.slug) }"
+          data-project-visual="detail"
         />
       </figure>
 
@@ -78,20 +78,13 @@
 </template>
 
 <script setup>
-import { nextTick } from 'vue'
+import { nextTick, onMounted } from 'vue'
 import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
 import { RouterLink, useRouter } from 'vue-router'
 
-import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
+import { readCatalogMemory } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
-import {
-  getProjectTransitionName,
-  restoreCatalogFocus,
-  restoreCatalogPosition,
-  runSharedViewTransition,
-  waitForProjectImage,
-} from '@/utils/catalogMotion'
 
 const props = defineProps({
   project: {
@@ -127,17 +120,14 @@ async function returnToCatalog(event) {
   }
 
   event.preventDefault()
-  const savedScrollY = readCatalogMemory().scrollY
-  rememberCatalogState({ returnSlug: props.project.slug })
-
-  await runSharedViewTransition(async () => {
-    await router.push({ name: 'projects' })
-    await nextTick()
-    restoreCatalogPosition(props.project.slug, savedScrollY)
-    await nextTick()
-    await waitForProjectImage(props.project.slug)
-  })
-  restoreCatalogFocus(props.project.slug)
+  if (
+    readCatalogMemory().sourceSlug === props.project.slug &&
+    globalThis.history.state?.portfolioReturnToCatalog
+  ) {
+    router.back()
+    return
+  }
+  await router.push({ name: 'projects' })
 }
 
 function formatDate(value) {
@@ -147,4 +137,10 @@ function formatDate(value) {
     day: 'numeric',
   }).format(new Date(`${value}T00:00:00Z`))
 }
+
+onMounted(() => {
+  nextTick(() => {
+    document.querySelector('#case-title')?.focus?.({ preventScroll: true })
+  })
+})
 </script>

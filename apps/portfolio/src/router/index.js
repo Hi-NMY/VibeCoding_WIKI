@@ -15,7 +15,7 @@ export const constantRoutes = [
     path: '/projects',
     name: 'projects',
     component: () => import('@/views/CatalogView.vue'),
-    meta: { appHeader: false },
+    meta: { appHeader: true },
   },
   {
     path: '/projects/:slug',
@@ -52,7 +52,12 @@ export function createPortfolioRouter(history = createWebHistory()) {
   return createRouter({
     history,
     routes: constantRoutes,
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior(to) {
+      if (to.name === 'projects') {
+        return false
+      }
+      return { left: 0, top: 0 }
+    },
   })
 }
 

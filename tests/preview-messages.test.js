@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PREVIEW_MESSAGE_TYPES,
   PREVIEW_PROTOCOL_VERSION,
+  createPreviewReady,
   createResetAcknowledgement,
   createResetRequest,
   createRuntimeError,
@@ -11,6 +12,19 @@ import {
 
 describe('preview message protocol', () => {
   it('accepts versioned reset requests, acknowledgements, and runtime errors', () => {
+    expect(
+      parsePreviewMessage(
+        createPreviewReady({
+          projectSlug: 'pet-toy-store',
+          side: 'front',
+          requestId: 'preview-1',
+        }),
+      ),
+    ).toMatchObject({
+      type: PREVIEW_MESSAGE_TYPES.READY,
+      requestId: 'preview-1',
+    })
+
     expect(
       parsePreviewMessage(
         createResetRequest({
@@ -57,6 +71,13 @@ describe('preview message protocol', () => {
       version: PREVIEW_PROTOCOL_VERSION,
       projectSlug: 'pet-toy-store',
       side: 'front',
+    },
+    {
+      type: PREVIEW_MESSAGE_TYPES.READY,
+      version: PREVIEW_PROTOCOL_VERSION,
+      projectSlug: 'pet-toy-store',
+      side: 'front',
+      requestId: '',
     },
     {
       type: PREVIEW_MESSAGE_TYPES.RESET_ACK,

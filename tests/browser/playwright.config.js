@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   use: {
-    baseURL: 'http://127.0.0.1:4199',
+    baseURL: 'http://127.0.0.1:4200',
     channel: 'chrome',
     headless: true,
     viewport: { width: 1280, height: 900 },

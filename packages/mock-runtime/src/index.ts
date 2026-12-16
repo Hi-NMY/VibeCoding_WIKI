@@ -1,11 +1,4 @@
-export type MockMethod =
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'PATCH'
-  | 'DELETE'
-  | 'HEAD'
-  | 'OPTIONS'
+export type MockMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
 
 export interface MockHandlerContext<TState extends Record<string, unknown>> {
   request: Request
@@ -47,9 +40,7 @@ export interface MockRuntime<TState extends Record<string, unknown>> {
   uninstall: () => void
 }
 
-export interface InstallPreviewResetBridgeOptions<
-  TState extends Record<string, unknown>,
-> {
+export interface InstallPreviewResetBridgeOptions<TState extends Record<string, unknown>> {
   runtime: MockRuntime<TState>
   projectSlug: string
   side: 'front' | 'admin'
@@ -76,6 +67,26 @@ export interface PreviewResetBridge {
   uninstall: () => void
 }
 
+export interface PreviewReadyRouter {
+  isReady: () => Promise<unknown>
+  onError?: (listener: (error: unknown) => void) => (() => void) | void
+}
+
+export interface PreviewLifecycleWindow {
+  location: { href: string }
+  parent: { postMessage: (message: unknown, targetOrigin: string) => void }
+  setTimeout: (callback: () => void, timeout: number) => unknown
+  requestAnimationFrame?: (callback: () => void) => unknown
+  cancelAnimationFrame?: (handle: number) => void
+}
+
+export interface AnnouncePreviewReadyOptions {
+  projectSlug: string
+  side: 'front' | 'admin'
+  router?: PreviewReadyRouter
+  target?: PreviewLifecycleWindow
+}
+
 const runtimes = new WeakSet<object>()
 let activeRuntime: MockRuntime<Record<string, unknown>> | null = null
 
@@ -83,10 +94,7 @@ function cloneState<TState extends Record<string, unknown>>(state: TState): TSta
   return structuredClone(state)
 }
 
-function matchHandlerPath(
-  pattern: string,
-  pathname: string,
-): Record<string, string> | null {
+function matchHandlerPath(pattern: string, pathname: string): Record<string, string> | null {
   const patternParts = pattern.split('/').filter(Boolean)
   const pathParts = pathname.split('/').filter(Boolean)
   if (patternParts.length !== pathParts.length) {
@@ -199,9 +207,7 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
           ? input.toString()
           : input.url
     const request =
-      input instanceof Request && init === undefined
-        ? input
-        : new Request(requestUrl, init)
+      input instanceof Request && init === undefined ? input : new Request(requestUrl, init)
     const url = new URL(request.url)
     const method = request.method.toUpperCase()
     let handler: MockHandler<TState> | undefined
@@ -239,14 +245,11 @@ export function resetMockState(
   runtime?.reset()
 }
 
-export function installPreviewResetBridge<
-  TState extends Record<string, unknown>,
->(
+export function installPreviewResetBridge<TState extends Record<string, unknown>>(
   options: InstallPreviewResetBridgeOptions<TState>,
 ): PreviewResetBridge {
   const target =
-    options.target ??
-    (globalThis.window as unknown as PreviewMessageWindow | undefined)
+    options.target ?? (globalThis.window as unknown as PreviewMessageWindow | undefined)
   if (!target) {
     return { uninstall() {} }
   }
@@ -276,8 +279,7 @@ export function installPreviewResetBridge<
       }
     } catch (error) {
       ok = false
-      detail =
-        error instanceof Error ? error.message : 'Preview state reset failed'
+      detail = error instanceof Error ? error.message : 'Preview state reset failed'
     }
 
     target.parent.postMessage(
@@ -303,5 +305,90 @@ export function installPreviewResetBridge<
     uninstall() {
       target.removeEventListener('message', handleMessage)
     },
+  }
+}
+
+export function announcePreviewReadyWhenSettled(options: AnnouncePreviewReadyOptions): () => void {
+  const target =
+    options.target ?? (globalThis.window as unknown as PreviewLifecycleWindow | undefined)
+  if (!target) {
+    return () => {}
+  }
+
+  let url: URL
+  try {
+    url = new URL(target.location.href)
+  } catch {
+    return () => {}
+  }
+  const requestId = url.searchParams.get('previewRequest')
+  if (
+    !requestId ||
+    url.searchParams.get('previewProtocol') !== '1' ||
+    url.searchParams.get('portfolioProject') !== options.projectSlug ||
+    url.searchParams.get('portfolioSide') !== options.side
+  ) {
+    return () => {}
+  }
+
+  let disposed = false
+  let firstFrame: unknown
+  let secondFrame: unknown
+  const scheduleFrame =
+    target.requestAnimationFrame?.bind(target) ??
+    ((callback: () => void) => target.setTimeout(callback, 0))
+
+  const post = (message: Record<string, unknown>) => {
+    if (!disposed) {
+      target.parent.postMessage(
+        {
+          version: 1,
+          projectSlug: options.projectSlug,
+          side: options.side,
+          requestId,
+          ...message,
+        },
+        '*',
+      )
+    }
+  }
+
+  const removeErrorListener = options.router?.onError?.((error) => {
+    const detail =
+      error instanceof Error && error.message
+        ? error.message
+        : 'Demonstration startup failed before its first usable frame.'
+    post({ type: 'portfolio:preview:runtime-error', message: detail })
+  })
+
+  Promise.resolve(options.router?.isReady?.() ?? true).then(
+    () => {
+      if (disposed) {
+        return
+      }
+      firstFrame = scheduleFrame(() => {
+        secondFrame = scheduleFrame(() => post({ type: 'portfolio:preview:ready' }))
+      })
+    },
+    (error) => {
+      const detail =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Demonstration startup failed before its initial route resolved.'
+      post({ type: 'portfolio:preview:runtime-error', message: detail })
+    },
+  )
+
+  return () => {
+    disposed = true
+    if (typeof removeErrorListener === 'function') {
+      removeErrorListener()
+    }
+    if (firstFrame !== undefined && target.cancelAnimationFrame) {
+      target.cancelAnimationFrame(firstFrame as number)
+    }
+    if (secondFrame !== undefined && target.cancelAnimationFrame) {
+      target.cancelAnimationFrame(secondFrame as number)
+    }
   }
 }
