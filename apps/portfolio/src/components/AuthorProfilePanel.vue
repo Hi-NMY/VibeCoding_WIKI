@@ -1,29 +1,21 @@
 <template>
-  <div
-    ref="layer"
-    class="author-layer"
-    :class="{ 'is-open': open }"
-    :aria-hidden="layerExposed ? 'false' : 'true'"
+  <dialog
+    ref="dialog"
+    class="author-dialog"
+    aria-labelledby="author-panel-title"
+    @cancel.prevent="handleCancel"
+    @click="handleDialogClick"
+    @close="handleNativeClose"
     @keydown="handleKeydown"
-    @transitionend="handleLayerTransitionEnd"
   >
     <button
       class="author-scrim"
       type="button"
       tabindex="-1"
-      aria-label="关闭作者资料"
-      @click="$emit('close')"
+      aria-hidden="true"
+      @click="emitClose"
     ></button>
-
-    <section
-      id="author-profile-dialog"
-      ref="panel"
-      class="author-panel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="author-panel-title"
-      :inert="panelInert ? '' : null"
-    >
+    <section ref="panel" class="author-panel">
       <header class="author-panel-header">
         <div>
           <p class="author-panel-kicker">作者资料</p>
@@ -34,7 +26,7 @@
           class="author-panel-close"
           type="button"
           aria-label="关闭作者资料"
-          @click="$emit('close')"
+          @click="emitClose"
         >
           <X :size="19" aria-hidden="true" />
         </button>
@@ -61,14 +53,6 @@
         <ExternalLink :size="17" aria-hidden="true" />
       </a>
 
-      <section class="author-section" aria-labelledby="author-focus-title">
-        <h3 id="author-focus-title">关注方向</h3>
-        <p class="author-section-note">根据公开项目范围归纳</p>
-        <ul class="author-focus-list">
-          <li v-for="focus in author.focusAreas" :key="focus">{{ focus }}</li>
-        </ul>
-      </section>
-
       <section class="author-section" aria-labelledby="author-facts-title">
         <div class="author-section-heading">
           <h3 id="author-facts-title">待补充资料</h3>
@@ -86,7 +70,7 @@
         </dl>
       </section>
     </section>
-  </div>
+  </dialog>
 </template>
 
 <script setup>
@@ -108,19 +92,25 @@ const props = defineProps({
 
 const emit = defineEmits(['close'])
 
-const layer = ref(null)
+const dialog = ref(null)
 const panel = ref(null)
 const closeButton = ref(null)
-const layerExposed = ref(props.open)
-const panelInert = ref(!props.open)
 const fieldRows = computed(() => getAuthorFieldRows(props.author))
-let previouslyFocused = null
+
+let returnFocusTarget = null
 let previousBodyOverflow = ''
 let previousBodyPaddingRight = ''
-let closeFallback
-let closeSequence = 0
+let pageScrollLocked = false
+
+function emitClose() {
+  emit('close')
+}
 
 function lockPageScroll() {
+  if (pageScrollLocked || typeof document === 'undefined') {
+    return
+  }
+
   previousBodyOverflow = document.body.style.overflow
   previousBodyPaddingRight = document.body.style.paddingRight
 
@@ -131,15 +121,17 @@ function lockPageScroll() {
   }
 
   document.body.style.overflow = 'hidden'
+  pageScrollLocked = true
 }
 
-function restorePageState() {
-  if (typeof document === 'undefined') {
+function restorePageScroll() {
+  if (!pageScrollLocked || typeof document === 'undefined') {
     return
   }
 
   document.body.style.overflow = previousBodyOverflow
   document.body.style.paddingRight = previousBodyPaddingRight
+  pageScrollLocked = false
 }
 
 function focusableElements() {
@@ -147,7 +139,7 @@ function focusableElements() {
     panel.value?.querySelectorAll(
       'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
     ) ?? [],
-  )
+  ).filter((element) => !element.hidden)
 }
 
 function handleKeydown(event) {
@@ -183,31 +175,94 @@ function handleKeydown(event) {
   }
 }
 
-function emitClose() {
-  emit('close')
+function handleCancel() {
+  emitClose()
 }
 
-function finishClose(sequence) {
-  if (props.open || sequence !== closeSequence) {
+function handleDialogClick(event) {
+  if (event.target === dialog.value) {
+    emitClose()
+  }
+}
+
+function handleNativeClose() {
+  if (props.open) {
+    emitClose()
+  }
+}
+
+function syncDialogBounds() {
+  const currentDialog = dialog.value
+  if (!currentDialog || typeof window === 'undefined') {
     return
   }
 
-  clearTimeout(closeFallback)
-  layerExposed.value = false
-  panelInert.value = true
-  restorePageState()
+  const narrow =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 900px)').matches
+      : window.innerWidth <= 900
+  const rail = document.querySelector('.control-rail')
+  const railRect = rail?.getBoundingClientRect?.()
+  const top = narrow ? Math.max(0, Math.ceil(railRect?.bottom ?? 0)) : 0
+  const left = narrow ? 0 : Math.max(0, Math.ceil(railRect?.right ?? 0))
 
-  const focusTarget = previouslyFocused
-  previouslyFocused = null
-  nextTick().then(() => focusTarget?.focus?.())
+  currentDialog.style.setProperty('--author-dialog-top', `${top}px`)
+  currentDialog.style.setProperty('--author-dialog-left', `${left}px`)
 }
 
-function handleLayerTransitionEnd(event) {
-  if (props.open || event.target !== layer.value || event.propertyName !== 'visibility') {
+function handleViewportResize() {
+  if (props.open) {
+    syncDialogBounds()
+  }
+}
+
+function openDialog() {
+  const currentDialog = dialog.value
+  if (!currentDialog || currentDialog.open) {
     return
   }
 
-  finishClose(closeSequence)
+  const activeElement = document.activeElement
+  if (
+    !returnFocusTarget &&
+    activeElement instanceof HTMLElement &&
+    activeElement !== document.body &&
+    activeElement !== currentDialog &&
+    !currentDialog.contains(activeElement)
+  ) {
+    returnFocusTarget = activeElement
+  }
+
+  syncDialogBounds()
+  lockPageScroll()
+  if (typeof currentDialog.showModal === 'function') {
+    currentDialog.showModal()
+  } else {
+    currentDialog.setAttribute('open', '')
+  }
+}
+
+function closeDialog() {
+  const currentDialog = dialog.value
+  if (!currentDialog) {
+    return
+  }
+
+  if (typeof currentDialog.close === 'function' && currentDialog.open) {
+    currentDialog.close()
+  } else {
+    currentDialog.removeAttribute('open')
+  }
+
+  restorePageScroll()
+  const target = returnFocusTarget
+  nextTick().then(() => {
+    if (props.open) {
+      return
+    }
+    target?.focus?.({ preventScroll: true })
+    returnFocusTarget = null
+  })
 }
 
 watch(
@@ -218,27 +273,32 @@ watch(
     }
 
     if (isOpen) {
-      closeSequence += 1
-      clearTimeout(closeFallback)
-      if (!layerExposed.value) {
-        previouslyFocused = document.activeElement
-        lockPageScroll()
-      }
-      layerExposed.value = true
-      panelInert.value = false
+      openDialog()
       await nextTick()
       closeButton.value?.focus()
       return
     }
 
-    await nextTick()
-    const sequence = ++closeSequence
-    closeFallback = setTimeout(() => finishClose(sequence), 260)
+    closeDialog()
   },
+  { immediate: true, flush: 'post' },
 )
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', handleViewportResize)
+}
+
 onBeforeUnmount(() => {
-  clearTimeout(closeFallback)
-  restorePageState()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('resize', handleViewportResize)
+  }
+  if (dialog.value?.open) {
+    if (typeof dialog.value.close === 'function') {
+      dialog.value.close()
+    } else {
+      dialog.value.removeAttribute('open')
+    }
+  }
+  restorePageScroll()
 })
 </script>

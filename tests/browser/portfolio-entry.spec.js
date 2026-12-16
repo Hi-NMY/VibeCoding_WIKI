@@ -81,7 +81,7 @@ async function readMountFrames(page, finalSelector) {
 }
 
 for (const viewport of entryViewports) {
-  test(`catalog first visit mounts the persistent portfolio header at ${viewport.name}`, async ({
+  test(`catalog first visit omits the retired portfolio header at ${viewport.name}`, async ({
     browser,
   }) => {
     const context = await browser.newContext({
@@ -97,42 +97,128 @@ for (const viewport of entryViewports) {
     const headerMutations = result.mutations.filter((entry) => entry.header)
     const catalogFrames = result.frames.filter((frame) => frame.catalog)
 
-    expect(result.hasHeader).toBe(true)
-    expect(headerFrames.length).toBeGreaterThan(0)
-    expect(headerMutations.length).toBeGreaterThan(0)
+    expect(result.hasHeader).toBe(false)
+    expect(headerFrames).toHaveLength(0)
+    expect(headerMutations).toHaveLength(0)
     expect(result.frames.length).toBeGreaterThan(2)
-    expect(catalogFrames.length).toBeGreaterThan(1)
+    expect(catalogFrames.length).toBeGreaterThan(0)
     await expect(page).toHaveURL(`${portfolioUrl}/projects`)
+    await expect(page.locator('.rail-heading')).toHaveCount(0)
+    await expect(page.locator('.waterfall-header')).toHaveCount(0)
+    await expect(page.locator('.waterfall-main > :first-child')).toHaveClass(/waterfall-stage/)
+    await expect(page.locator('.rail-note p')).toHaveText(
+      '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
+    )
+    await expect(page.locator('body')).not.toContainText('作品目录')
+    await expect(page.locator('body')).not.toContainText('找到适合你的项目界面')
+    await expect(page.locator('body')).not.toContainText('项目界面')
+    await expect
+      .poll(() =>
+        page.locator('.control-rail').evaluate((element) => getComputedStyle(element).transform),
+      )
+      .toBe('none')
+
+    const layout = await page.evaluate(() => {
+      const read = (selector) => {
+        const rect = document.querySelector(selector).getBoundingClientRect()
+        return {
+          top: rect.top,
+          left: rect.left,
+          right: rect.right,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        }
+      }
+      return {
+        shell: read('.catalog-shell'),
+        rail: read('.control-rail'),
+        main: read('.waterfall-main'),
+      }
+    })
+    expect(layout.shell.top).toBeCloseTo(0, 0)
+    expect(layout.rail.top).toBeCloseTo(0, 0)
+    if (viewport.width > 900) {
+      expect(layout.rail.left).toBeCloseTo(0, 0)
+      expect(layout.rail.height).toBeCloseTo(viewport.height, 0)
+      expect(layout.main.top).toBeCloseTo(0, 0)
+    } else {
+      expect(layout.rail.left).toBeCloseTo(0, 0)
+      expect(layout.rail.width).toBeCloseTo(viewport.width, 0)
+      expect(layout.main.top).toBeCloseTo(layout.rail.bottom, 0)
+    }
+
+    if (viewport.width < 900) {
+      await page.locator('.mobile-filter-toggle').click()
+    }
+    const selects = page.locator('.rail-select-shell select')
+    await expect(selects).toHaveCount(2)
+    for (const select of await selects.all()) {
+      const geometry = await select.evaluate((element) => {
+        const shell = element.closest('.rail-select-shell')
+        const arrow = shell.querySelector('.rail-select-arrow')
+        const selectRect = element.getBoundingClientRect()
+        const shellRect = shell.getBoundingClientRect()
+        const arrowRect = arrow.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        return {
+          appearance: style.appearance,
+          arrowInside:
+            arrowRect.left >= shellRect.left &&
+            arrowRect.right <= shellRect.right &&
+            arrowRect.top >= shellRect.top &&
+            arrowRect.bottom <= shellRect.bottom,
+          selectInside:
+            selectRect.left >= shellRect.left - 1 &&
+            selectRect.right <= shellRect.right + 1,
+          pointerEvents: getComputedStyle(arrow).pointerEvents,
+        }
+      })
+      expect(geometry).toMatchObject({
+        appearance: 'none',
+        arrowInside: true,
+        selectInside: true,
+        pointerEvents: 'none',
+      })
+    }
+
+    const firstSelect = selects.first()
+    const initialValue = await firstSelect.inputValue()
+    await firstSelect.focus()
+    await expect(firstSelect).toBeFocused()
+    expect(
+      await firstSelect.evaluate((element) => getComputedStyle(element).outlineStyle),
+    ).not.toBe('none')
+    await firstSelect.press('ArrowDown')
+    await expect(firstSelect).not.toHaveValue(initialValue)
+    await firstSelect.evaluate((element) => element.blur())
+    await expect.poll(() => page.locator('.project-sample').count()).toBeLessThan(7)
 
     await context.close()
   })
 }
 
-test('root redirect resolves directly into the catalog with the persistent header', async ({
+test('root redirect resolves directly into the catalog without a portfolio header', async ({
   page,
 }) => {
   await recordMountFrames(page)
   await page.goto(`${portfolioUrl}/`, { waitUntil: 'domcontentloaded' })
   const result = await readMountFrames(page, '.catalog-shell')
 
-  expect(result.hasHeader).toBe(true)
-  expect(result.frames.filter((frame) => frame.header).length).toBeGreaterThan(0)
+  expect(result.hasHeader).toBe(false)
+  expect(result.frames.filter((frame) => frame.header)).toHaveLength(0)
   await expect(page).toHaveURL(`${portfolioUrl}/projects`)
 })
 
-test('project detail mounts its intentional header with the resolved shell', async ({ page }) => {
+test('project detail renders without the retired portfolio header', async ({ page }) => {
   await recordMountFrames(page)
   await page.goto(`${portfolioUrl}/projects/travel-gear-store`, {
     waitUntil: 'domcontentloaded',
   })
   const result = await readMountFrames(page, '.case-page')
 
-  const mountedEntries = [...result.mutations, ...result.frames].filter(
-    (entry) => entry.appChildren > 0,
-  )
-  expect(result.hasHeader).toBe(true)
-  expect(mountedEntries.length).toBeGreaterThan(1)
-  expect(mountedEntries.filter((entry) => entry.header && !entry.detail)).toHaveLength(0)
+  expect(result.hasHeader).toBe(false)
+  expect([...result.mutations, ...result.frames].filter((entry) => entry.header)).toHaveLength(0)
 })
 
 test('rapid catalog filters converge without stale cards or reflow state', async ({ page }) => {
@@ -169,3 +255,162 @@ test('rapid catalog filters converge without stale cards or reflow state', async
     expect(card.transform).toBe('none')
   }
 })
+
+test('announces result counts beside search without moving focus', async ({ page }) => {
+  await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
+  const search = page.locator('#catalog-project-search')
+  const status = page.locator('.rail-search-field .result-summary')
+
+  await expect(status).toHaveAttribute('role', 'status')
+  await expect(status).toHaveAttribute('aria-live', 'polite')
+  await expect(status).toHaveAttribute('aria-atomic', 'true')
+  await expect(status).toHaveText('共 7 个项目')
+
+  await search.focus()
+  await search.fill('宠物')
+  await expect(status).toHaveText('显示 1 个项目')
+  await expect(search).toBeFocused()
+
+  await search.fill('不存在的项目')
+  await expect(status).toHaveText('显示 0 个项目')
+  await expect(search).toBeFocused()
+  await expect(page.locator('.catalog-empty')).toBeVisible()
+})
+
+for (const viewport of entryViewports) {
+  test(`a project card is one full-area link at ${viewport.name}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+
+    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
+    const card = page.locator('.project-sample').first()
+    const link = card.locator('.project-card-link')
+    const slug = await card.getAttribute('data-project-slug')
+    await card.scrollIntoViewIfNeeded()
+    await expect(card.locator('a')).toHaveCount(1)
+
+    const hitAreas = await link.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const selectors = ['.sample-screen img', '.sample-copy h2', '.sample-summary', '.sample-meta']
+      return selectors.map((selector) => {
+        const target = element.querySelector(selector)
+        const targetRect = target.getBoundingClientRect()
+        const hit = document
+          .elementFromPoint(targetRect.left + targetRect.width / 2, targetRect.top + targetRect.height / 2)
+          ?.closest('.project-card-link')
+        return hit === element && targetRect.width > 0 && targetRect.height > 0
+      })
+    })
+    expect(hitAreas).toEqual([true, true, true, true])
+
+    const targetSelectors = ['.sample-screen img', 'h2', '.sample-summary', '.sample-meta']
+    for (const selector of targetSelectors) {
+      await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
+      const currentCard = page.locator(`.project-sample[data-project-slug="${slug}"]`)
+      await currentCard.scrollIntoViewIfNeeded()
+      await currentCard.locator(selector).click()
+      await expect(page).toHaveURL(`${portfolioUrl}/projects/${slug}`)
+    }
+
+    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
+    const blankCard = page.locator(`.project-sample[data-project-slug="${slug}"]`)
+    await blankCard.scrollIntoViewIfNeeded()
+    const blankLink = blankCard.locator('.project-card-link')
+    const box = await blankLink.boundingBox()
+    await page.mouse.click(box.x + box.width - 3, box.y + box.height - 3)
+    await expect(page).toHaveURL(`${portfolioUrl}/projects/${slug}`)
+
+    await context.close()
+  })
+}
+
+test('keyboard Enter and modified activation preserve the single full-card link', async ({
+  context,
+  page,
+}) => {
+  await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
+  const card = page.locator('.project-sample[data-project-slug="travel-gear-store"]')
+  await card.scrollIntoViewIfNeeded()
+  const link = card.locator('.project-card-link')
+
+  await link.focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(`${portfolioUrl}/projects/travel-gear-store`)
+  await expect(page.locator('#case-title')).toBeFocused()
+
+  await page.locator('.back-link').click()
+  await expect(page).toHaveURL(`${portfolioUrl}/projects`)
+  await expect(
+    page.locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link'),
+  ).toBeFocused()
+
+  const popupPromise = context.waitForEvent('page')
+  await page
+    .locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link')
+    .click({ modifiers: ['Control'] })
+  const popup = await popupPromise
+  await popup.waitForLoadState('domcontentloaded')
+  await expect(popup).toHaveURL(`${portfolioUrl}/projects/travel-gear-store`)
+  await expect(page).toHaveURL(`${portfolioUrl}/projects`)
+  await popup.close()
+})
+
+for (const viewport of entryViewports) {
+  test(`first-entry motion plays once without blocking controls at ${viewport.name}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
+
+    const initial = await page.locator('.project-sample.is-entry-card').first().evaluate(
+      (element) => ({
+        animationName: getComputedStyle(element).animationName,
+        opacity: Number(getComputedStyle(element).opacity),
+        pointerEvents: getComputedStyle(element).pointerEvents,
+      }),
+    )
+    expect(initial.animationName).toBe('sample-enter')
+    expect(initial.opacity).toBeGreaterThan(0)
+    expect(initial.pointerEvents).not.toBe('none')
+
+    await expect(page.locator('.project-sample.is-entry-card')).toHaveCount(0)
+    await page.locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link').click()
+    await expect(page).toHaveURL(`${portfolioUrl}/projects/travel-gear-store`)
+    await page.locator('.back-link').click()
+    await expect(page).toHaveURL(`${portfolioUrl}/projects`)
+    await expect(page.locator('.catalog-shell')).not.toHaveClass(/is-first-entry/)
+    await expect(page.locator('.project-sample.is-entry-card')).toHaveCount(0)
+    await context.close()
+  })
+
+  test(`reduced-motion first entry is an in-place fade at ${viewport.name}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      reducedMotion: 'reduce',
+    })
+    const page = await context.newPage()
+    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
+
+    const state = await page.locator('.project-sample.is-entry-card').first().evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        animationName: style.animationName,
+        opacity: Number(style.opacity),
+        pointerEvents: style.pointerEvents,
+        transform: style.transform,
+      }
+    })
+    expect(state.animationName).toBe('catalog-reduced-fade')
+    expect(state.opacity).toBeGreaterThan(0)
+    expect(state.pointerEvents).not.toBe('none')
+    expect(state.transform).toBe('none')
+    await context.close()
+  })
+}

@@ -9,33 +9,28 @@ export const constantRoutes = [
     path: '/index',
     name: 'index',
     component: () => import('@/views/index.vue'),
-    meta: { appHeader: true },
   },
   {
     path: '/projects',
     name: 'projects',
     component: () => import('@/views/CatalogView.vue'),
-    meta: { appHeader: true },
   },
   {
     path: '/projects/:slug',
     name: 'project',
     component: () => import('@/views/ProjectDetailView.vue'),
     props: true,
-    meta: { appHeader: true },
   },
   {
     path: '/preview/:slug/:side',
     name: 'preview',
     component: () => import('@/views/PreviewView.vue'),
     props: true,
-    meta: { appHeader: true },
   },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),
-    meta: { appHeader: true },
   },
 ]
 

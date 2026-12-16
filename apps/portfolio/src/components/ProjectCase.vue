@@ -1,9 +1,9 @@
 <template>
   <article class="case-page" aria-labelledby="case-title">
-    <RouterLink class="back-link" to="/projects" @click="returnToCatalog">
+    <a class="back-link" href="/projects" @click="returnToCatalog">
       <ArrowLeft :size="18" aria-hidden="true" />
       返回项目目录
-    </RouterLink>
+    </a>
 
     <div class="case-lead">
       <figure class="case-screenshot">
@@ -85,6 +85,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { readCatalogMemory } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
+import { navigateWithProjectMask } from '@/utils/projectVisualMotion'
 
 const props = defineProps({
   project: {
@@ -120,14 +121,25 @@ async function returnToCatalog(event) {
   }
 
   event.preventDefault()
-  if (
+  const returnsToCatalog =
     readCatalogMemory().sourceSlug === props.project.slug &&
     globalThis.history.state?.portfolioReturnToCatalog
-  ) {
-    router.back()
-    return
-  }
-  await router.push({ name: 'projects' })
+  const navigate = returnsToCatalog
+    ? () =>
+        new Promise((resolve) => {
+          const removeAfterEach = router.afterEach(() => {
+            removeAfterEach()
+            resolve()
+          })
+          router.back()
+        })
+    : () => router.push({ name: 'projects' })
+
+  await navigateWithProjectMask({
+    slug: props.project.slug,
+    direction: 'back',
+    navigate,
+  })
 }
 
 function formatDate(value) {
