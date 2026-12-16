@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { announcePreviewReadyWhenSettled } from '@vibe-coding-wiki/mock-runtime'
 import store from './store'
 
 import App from './App.vue'
@@ -13,3 +14,9 @@ const app = createApp(App)
 app.use(store)
 app.use(router)
 app.mount('#app')
+
+announcePreviewReadyWhenSettled({
+  router,
+  projectSlug: 'pet-toy-store',
+  side: 'front',
+})

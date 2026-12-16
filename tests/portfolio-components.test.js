@@ -14,8 +14,8 @@ import {
   prefersReducedMotion,
   restoreCatalogFocus,
   restoreCatalogPosition,
-  runSharedViewTransition,
 } from '../apps/portfolio/src/utils/catalogMotion.js'
+import { isSameProjectGeometry } from '../apps/portfolio/src/utils/projectVisualMotion.js'
 
 const portfolioStyles = readFileSync(resolve(process.cwd(), 'apps/portfolio/src/style.css'), 'utf8')
 
@@ -76,6 +76,7 @@ describe('portfolio catalog', () => {
       expect(card.findAll('.project-open')).toHaveLength(1)
       expect(card.find('.project-open').text()).toContain('查看项目')
       expect(card.find('img').attributes('src')).toBe(projectScreenshots[project.slug])
+      expect(card.find('img').attributes('data-project-visual')).toBe('catalog')
       expect(card.find('.sample-screen').attributes('data-preview-ratio')).toBe('16:10')
       expect(card.find('.tag-list').exists()).toBe(false)
       expect(card.find('.availability').exists()).toBe(false)
@@ -164,33 +165,29 @@ describe('portfolio catalog', () => {
     expect(wrapper.find('.rail-content').classes()).not.toContain('is-open')
   })
 
-  it('skips spatial view transitions when reduced motion is requested', async () => {
+  it('detects reduced motion before starting a spatial route transition', () => {
     const reducedMotion = { matches: true }
     expect(prefersReducedMotion(reducedMotion)).toBe(true)
     expect(prefersReducedMotion({ matches: false })).toBe(false)
+  })
 
-    const originalMatchMedia = window.matchMedia
-    const originalStartViewTransition = document.startViewTransition
-    window.matchMedia = vi.fn(() => reducedMotion)
-    document.startViewTransition = vi.fn()
-    const update = vi.fn(() => Promise.resolve())
-
-    await runSharedViewTransition(update)
-
-    expect(update).toHaveBeenCalledOnce()
-    expect(document.startViewTransition).not.toHaveBeenCalled()
-
-    window.matchMedia = originalMatchMedia
-    document.startViewTransition = originalStartViewTransition
+  it('settles synchronously when source and destination rectangles already match', () => {
+    const rectangle = { x: 24, y: 48, width: 640, height: 400 }
+    expect(isSameProjectGeometry(rectangle, { ...rectangle })).toBe(true)
+    expect(isSameProjectGeometry(rectangle, { ...rectangle, width: 641 })).toBe(false)
   })
 
   it('restores the exact saved scroll position and returns focus without another scroll', () => {
     const card = document.createElement('article')
+    card.className = 'project-sample'
     const link = document.createElement('a')
     card.dataset.projectSlug = 'travel-gear-store'
     link.className = 'project-open'
     link.href = '#'
-    card.append(link)
+    const visual = document.createElement('img')
+    visual.dataset.projectVisual = 'catalog'
+    visual.dataset.projectSlug = 'travel-gear-store'
+    card.append(visual, link)
     document.body.append(card)
 
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -244,9 +241,9 @@ describe('Signal Desk visual contract', () => {
     expect(portfolioStyles).not.toMatch(/project-sample\.is-(?:tall|wide)/)
     expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*4\s*\/\s*3/)
     expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*16\s*\/\s*8\.7/)
-    expect(portfolioStyles).toMatch(
-      /::view-transition-old\(\.project-shot\),\s*::view-transition-new\(\.project-shot\)\s*\{[^}]*object-fit:\s*contain/,
-    )
+    expect(cssBlock('.project-visual-host')).toMatch(/contain:\s*paint/)
+    expect(cssBlock('.project-visual-host')).toMatch(/transform-origin:\s*0\s+0/)
+    expect(cssBlock('.project-visual-host')).not.toMatch(/transition:\s*width|transition:\s*height/)
     expect(portfolioStyles).not.toMatch(/transition-duration:\s*0\.01ms/)
     expect(cssBlock('.author-layer')).toMatch(/visibility 0s linear/)
     expect(cssBlock('.author-panel')).toMatch(/opacity:\s*0/)
@@ -259,11 +256,28 @@ describe('Signal Desk visual contract', () => {
     expect(cssBlock('.preview-stage')).toMatch(/overflow:\s*hidden/)
     expect(cssBlock('.preview-canvas')).toMatch(/width:\s*2560px/)
     expect(cssBlock('.preview-canvas')).toMatch(/height:\s*1440px/)
-    expect(cssBlock('.preview-canvas')).toMatch(
-      /scale\(var\(--preview-scale, 1\)\)/,
-    )
+    expect(cssBlock('.preview-canvas')).toMatch(/scale\(var\(--preview-scale, 1\)\)/)
     expect(cssBlock('.preview-frame')).toMatch(/width:\s*2560px/)
     expect(cssBlock('.preview-frame')).toMatch(/height:\s*1440px/)
+  })
+
+  it('uses the persistent visual host instead of route-level View Transition snapshots', () => {
+    const catalogSource = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/components/ProjectCatalog.vue'),
+      'utf8',
+    )
+    const caseSource = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/components/ProjectCase.vue'),
+      'utf8',
+    )
+    const motionSource = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/utils/projectVisualMotion.js'),
+      'utf8',
+    )
+    expect(`${catalogSource}\n${caseSource}\n${motionSource}`).not.toMatch(
+      /startViewTransition|viewTransitionName|project-shot/,
+    )
+    expect(portfolioStyles).not.toMatch(/::view-transition-/)
   })
 })
 
@@ -295,6 +309,7 @@ describe('project case', () => {
     expect(wrapper.find('.case-screenshot img').attributes('src')).toBe(
       projectScreenshots[project.slug],
     )
+    expect(wrapper.find('.case-screenshot img').attributes('data-project-visual')).toBe('detail')
     expect(wrapper.attributes('style')).toBeUndefined()
   })
 

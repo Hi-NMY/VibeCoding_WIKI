@@ -3,6 +3,7 @@ export const PREVIEW_PROTOCOL_VERSION = 1
 export const PREVIEW_MESSAGE_TYPES = Object.freeze({
   RESET: 'portfolio:preview:reset',
   RESET_ACK: 'portfolio:preview:reset-ack',
+  READY: 'portfolio:preview:ready',
   RUNTIME_ERROR: 'portfolio:preview:runtime-error',
 })
 
@@ -18,13 +19,7 @@ export function createResetRequest({ projectSlug, side, requestId }) {
   }
 }
 
-export function createResetAcknowledgement({
-  projectSlug,
-  side,
-  requestId,
-  ok,
-  message = '',
-}) {
+export function createResetAcknowledgement({ projectSlug, side, requestId, ok, message = '' }) {
   return {
     type: PREVIEW_MESSAGE_TYPES.RESET_ACK,
     version: PREVIEW_PROTOCOL_VERSION,
@@ -36,14 +31,28 @@ export function createResetAcknowledgement({
   }
 }
 
-export function createRuntimeError({ projectSlug, side, message }) {
+export function createPreviewReady({ projectSlug, side, requestId }) {
   return {
+    type: PREVIEW_MESSAGE_TYPES.READY,
+    version: PREVIEW_PROTOCOL_VERSION,
+    projectSlug,
+    side,
+    requestId,
+  }
+}
+
+export function createRuntimeError({ projectSlug, side, message, requestId = '' }) {
+  const payload = {
     type: PREVIEW_MESSAGE_TYPES.RUNTIME_ERROR,
     version: PREVIEW_PROTOCOL_VERSION,
     projectSlug,
     side,
     message,
   }
+  if (requestId) {
+    payload.requestId = requestId
+  }
+  return payload
 }
 
 export function parsePreviewMessage(data) {
@@ -72,5 +81,18 @@ export function parsePreviewMessage(data) {
       : null
   }
 
-  return typeof data.message === 'string' && data.message.length > 0 ? data : null
+  if (data.type === PREVIEW_MESSAGE_TYPES.READY) {
+    return typeof data.requestId === 'string' && data.requestId.length > 0 ? data : null
+  }
+
+  if (
+    typeof data.message !== 'string' ||
+    data.message.length === 0 ||
+    (data.requestId !== undefined &&
+      (typeof data.requestId !== 'string' || data.requestId.length === 0))
+  ) {
+    return null
+  }
+
+  return data
 }

@@ -1,48 +1,9 @@
-const PROJECT_TRANSITION_PREFIX = 'project-shot-'
-
-export function getProjectTransitionName(slug) {
-  return `${PROJECT_TRANSITION_PREFIX}${slug}`
-}
-
 export function prefersReducedMotion(
   mediaQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null,
 ) {
   return Boolean(mediaQuery?.matches)
-}
-
-export async function waitForProjectImage(slug, root = document) {
-  const image = root.querySelector(`img[data-project-slug="${slug}"]`)
-  if (!image) {
-    return
-  }
-
-  if (typeof image.decode === 'function') {
-    await image.decode().catch(() => {})
-  }
-}
-
-export async function runSharedViewTransition(update) {
-  const supportsViewTransition =
-    typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
-
-  if (!supportsViewTransition || prefersReducedMotion()) {
-    await update()
-    return null
-  }
-
-  const transition = document.startViewTransition(async () => {
-    await update()
-  })
-
-  try {
-    await transition.finished
-  } catch {
-    // A newer transition may skip an older one. The route update has already completed.
-  }
-
-  return transition
 }
 
 export function restoreCatalogPosition(slug, savedScrollY = 0) {
@@ -53,10 +14,11 @@ export function restoreCatalogPosition(slug, savedScrollY = 0) {
   const hasSavedPosition = Number.isFinite(savedScrollY) && savedScrollY >= 0
   if (hasSavedPosition) {
     window.scrollTo({ top: savedScrollY, left: 0, behavior: 'auto' })
-    return
   }
 
-  const target = document.querySelector(`[data-project-slug="${slug}"]`)
+  const target = document.querySelector(
+    `[data-project-visual="catalog"][data-project-slug="${slug}"]`,
+  )
   if (!target) {
     return
   }
@@ -73,6 +35,9 @@ export function restoreCatalogFocus(slug) {
     return
   }
 
-  const target = document.querySelector(`[data-project-slug="${slug}"] .project-open`)
+  const card = document.querySelector(
+    `[data-project-visual="catalog"][data-project-slug="${slug}"]`,
+  )
+  const target = card?.closest('.project-sample')?.querySelector('.project-open')
   target?.focus?.({ preventScroll: true })
 }

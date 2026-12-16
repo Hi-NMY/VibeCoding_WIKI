@@ -26,7 +26,7 @@ describe('portfolio router', () => {
 
     await router.push('/projects')
     expect(router.currentRoute.value.name).toBe('projects')
-    expect(router.currentRoute.value.meta.appHeader).toBe(false)
+    expect(router.currentRoute.value.meta.appHeader).toBe(true)
 
     await router.push('/projects/pet-toy-store')
     expect(router.currentRoute.value.name).toBe('project')

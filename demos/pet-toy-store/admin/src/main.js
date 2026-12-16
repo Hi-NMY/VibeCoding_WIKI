@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import dayjs from 'dayjs'
+import { announcePreviewReadyWhenSettled } from '@vibe-coding-wiki/mock-runtime'
 import 'dayjs/locale/zh-cn'
 import './assets/theme/baseTheme.scss'
 import store from './store'
@@ -22,3 +23,9 @@ app.use(store)
 app.use(router)
 
 app.mount('#app')
+
+announcePreviewReadyWhenSettled({
+  router,
+  projectSlug: 'pet-toy-store',
+  side: 'admin',
+})
