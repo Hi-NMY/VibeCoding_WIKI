@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
@@ -11,6 +13,20 @@ import {
 } from '../apps/portfolio/src/data/author.js'
 
 let wrapper
+
+beforeAll(() => {
+  if (!HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function showModal() {
+      this.setAttribute('open', '')
+    }
+  }
+  if (!HTMLDialogElement.prototype.close) {
+    HTMLDialogElement.prototype.close = function close() {
+      this.removeAttribute('open')
+      this.dispatchEvent(new Event('close'))
+    }
+  }
+})
 
 afterEach(() => {
   wrapper?.unmount()
@@ -25,7 +41,7 @@ describe('portfolio author data', () => {
     expect(portfolioAuthor.githubUrl).toBe('https://github.com/Hi-NMY')
     expect(portfolioAuthor.avatar).toContain('hi-nmy-github-avatar')
     expect(portfolioAuthor.role).toBe('项目作者 / 独立开发')
-    expect(portfolioAuthor.focusAreas).toEqual(['多商家电商', '品牌与内容型商城', '社区与经营流程'])
+    expect(portfolioAuthor.focusAreas).toBeUndefined()
     expect(getAuthorDisplayName()).toBe('Hi-NMY')
 
     const fields = getAuthorFieldRows()
@@ -64,7 +80,20 @@ describe('portfolio author data', () => {
 })
 
 describe('author profile panel', () => {
-  it('exposes an accessible dialog with verified facts and clear pending labels', async () => {
+  it('uses modal state and CSS instead of fixed close timers', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/components/AuthorProfilePanel.vue'),
+      'utf8',
+    )
+    expect(source).not.toMatch(/setTimeout|setInterval/)
+    expect(source).toContain('showModal')
+    expect(source).toContain('currentDialog.close')
+    expect(source).toContain('--author-dialog-left')
+    expect(source).toContain('--author-dialog-top')
+    expect(source).toContain('author-scrim')
+  })
+
+  it('exposes an accessible dialog without focus areas and keeps verified pending facts', async () => {
     wrapper = mount(AuthorProfilePanel, {
       props: { open: false, author: portfolioAuthor },
       attachTo: document.body,
@@ -72,19 +101,28 @@ describe('author profile panel', () => {
     const trigger = document.createElement('button')
     trigger.textContent = '打开作者资料'
     document.body.appendChild(trigger)
+    const rail = document.createElement('div')
+    rail.className = 'control-rail'
+    rail.getBoundingClientRect = () => ({ right: 320, bottom: 1440 })
+    document.body.prepend(rail)
     trigger.focus()
 
     await wrapper.setProps({ open: true })
     await nextTick()
+    await nextTick()
 
-    const panel = wrapper.find('[role="dialog"]')
-    expect(panel.attributes('aria-modal')).toBe('true')
-    expect(panel.attributes('aria-labelledby')).toBe('author-panel-title')
-    expect(wrapper.find('.author-layer').attributes('aria-hidden')).toBe('false')
+    const dialog = wrapper.find('dialog.author-dialog')
+    expect(dialog.attributes('open')).toBeDefined()
+    expect(dialog.attributes('aria-labelledby')).toBe('author-panel-title')
+    expect(dialog.element.style.getPropertyValue('--author-dialog-left')).toBe('320px')
+    expect(wrapper.find('.author-scrim').attributes('tabindex')).toBe('-1')
+    expect(wrapper.find('.author-scrim').attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('.author-avatar').attributes('alt')).toBe('Hi-NMY 的 GitHub 头像')
     expect(wrapper.find('.author-github-link').attributes('href')).toBe('https://github.com/Hi-NMY')
     expect(wrapper.text()).toContain('项目作者 / 独立开发')
-    expect(wrapper.text()).toContain('多商家电商')
+    expect(wrapper.text()).not.toContain('关注方向')
+    expect(wrapper.text()).not.toContain('多商家电商')
+    expect(wrapper.find('.author-focus-list').exists()).toBe(false)
     expect(wrapper.findAll('.author-fact-row dd.is-pending')).toHaveLength(4)
     expect(wrapper.text()).toContain('标签不是个人事实')
     expect(document.activeElement).toBe(wrapper.find('.author-panel-close').element)
@@ -119,14 +157,41 @@ describe('author profile panel', () => {
 
     await wrapper.setProps({ open: false })
     await nextTick()
-    expect(document.body.style.overflow).toBe('hidden')
-
-    await wrapper.find('.author-layer').trigger('transitionend', {
-      propertyName: 'visibility',
-    })
     await nextTick()
+    expect(wrapper.find('.author-dialog').attributes('open')).toBeUndefined()
     expect(document.activeElement).toBe(trigger)
     expect(document.body.style.overflow).toBe('')
     expect(document.body.style.paddingRight).toBe('')
+  })
+
+  it('accepts cancel and backdrop close, then reopens immediately without a timer', async () => {
+    wrapper = mount(AuthorProfilePanel, {
+      props: { open: false, author: portfolioAuthor },
+      attachTo: document.body,
+    })
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    await wrapper.setProps({ open: true })
+    await nextTick()
+    await nextTick()
+    await wrapper.find('.author-panel').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+
+    await wrapper.setProps({ open: false })
+    await wrapper.setProps({ open: true })
+    await nextTick()
+    await nextTick()
+    expect(wrapper.find('.author-dialog').attributes('open')).toBeDefined()
+    expect(document.activeElement).toBe(wrapper.find('.author-panel-close').element)
+
+    await wrapper.find('.author-scrim').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(2)
+    await wrapper.setProps({ open: false })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(trigger)
+    expect(document.body.style.overflow).toBe('')
   })
 })

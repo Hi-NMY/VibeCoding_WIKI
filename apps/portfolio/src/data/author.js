@@ -13,7 +13,6 @@ export const portfolioAuthor = Object.freeze({
   account: 'Hi-NMY',
   displayName: '',
   role: '项目作者 / 独立开发',
-  focusAreas: Object.freeze(['多商家电商', '品牌与内容型商城', '社区与经营流程']),
   introduction: '',
   location: '',
   contact: '',

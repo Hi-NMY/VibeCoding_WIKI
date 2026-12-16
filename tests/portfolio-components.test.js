@@ -12,10 +12,20 @@ import { projectScreenshots } from '../apps/portfolio/src/data/projectScreenshot
 import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
 import {
   prefersReducedMotion,
+  resetCatalogFirstPresentation,
   restoreCatalogFocus,
   restoreCatalogPosition,
 } from '../apps/portfolio/src/utils/catalogMotion.js'
-import { isSameProjectGeometry } from '../apps/portfolio/src/utils/projectVisualMotion.js'
+import {
+  getProjectMaskPolygon,
+  isProjectImageReady,
+  isSameProjectGeometry,
+  prepareProjectImage,
+  readProjectMaskAnchor,
+  rememberProjectMaskAnchor,
+  resetProjectImagePreparation,
+  resetProjectMaskNavigationForTests,
+} from '../apps/portfolio/src/utils/projectVisualMotion.js'
 
 const portfolioStyles = readFileSync(resolve(process.cwd(), 'apps/portfolio/src/style.css'), 'utf8')
 
@@ -58,9 +68,28 @@ function entryPath(project, side = 'front') {
 
 beforeEach(() => {
   resetCatalogMemory()
+  resetCatalogFirstPresentation()
+  resetProjectMaskNavigationForTests()
 })
 
 describe('portfolio catalog', () => {
+  it('claims the entrance once per document at first committed presentation', async () => {
+    const first = mountCatalog()
+    expect(first.wrapper.find('.catalog-shell').classes()).toContain('is-first-entry')
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(7)
+
+    const firstCards = first.wrapper.findAll('.project-sample.is-entry-card')
+    for (const card of firstCards) {
+      await card.trigger('animationend')
+    }
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+    first.wrapper.unmount()
+
+    const second = mountCatalog()
+    expect(second.wrapper.find('.catalog-shell').classes()).not.toContain('is-first-entry')
+    expect(second.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+  })
+
   it('renders seven confirmed projects with the concise Signal Desk copy', () => {
     const { wrapper } = mountCatalog()
     const cards = wrapper.findAll('.project-sample')
@@ -73,8 +102,14 @@ describe('portfolio catalog', () => {
       expect(card.text()).toContain(project.cardSummary)
       expect(card.text()).toContain(project.frameworkSummary)
       expect(card.text()).toContain(project.updatedAt.replaceAll('-', '.'))
+      expect(card.findAll('.project-card-link')).toHaveLength(1)
+      expect(card.find('.project-card-link').findAll('a, button, input, select, textarea')).toHaveLength(0)
       expect(card.findAll('.project-open')).toHaveLength(1)
       expect(card.find('.project-open').text()).toContain('查看项目')
+      expect(card.find('.project-card-link').attributes('aria-labelledby')).toBe(
+        `catalog-project-title-${project.slug}`,
+      )
+      expect(card.find('h2').attributes('id')).toBe(`catalog-project-title-${project.slug}`)
       expect(card.find('img').attributes('src')).toBe(projectScreenshots[project.slug])
       expect(card.find('img').attributes('data-project-visual')).toBe('catalog')
       expect(card.find('.sample-screen').attributes('data-preview-ratio')).toBe('16:10')
@@ -87,13 +122,25 @@ describe('portfolio catalog', () => {
     for (const excludedTitle of ['全屋装修咨询商城', '男士正装商城', '家具家居商城']) {
       expect(wrapper.text()).not.toContain(excludedTitle)
     }
-    expect(wrapper.text()).toContain('线上演示仅使用前端 mock 数据')
+    expect(wrapper.text()).toContain(
+      '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
+    )
     expect(wrapper.text()).not.toContain('PORTFOLIO INDEX')
+    expect(wrapper.text()).not.toContain('作品目录')
+    expect(wrapper.text()).not.toContain('找到适合你的项目界面')
+    expect(wrapper.text()).not.toContain('先看真实页面，再判断业务与实现范围。')
+    expect(wrapper.find('.rail-heading').exists()).toBe(false)
+    expect(wrapper.find('.waterfall-header').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('项目界面')
+    expect(wrapper.text()).not.toContain(
+      '真实 C 端首页作为展示样本，项目范围和演示入口放在打开后的详情中。',
+    )
   })
 
   it('combines search, business, framework, and preview-side filters and clears them', async () => {
     const { wrapper } = mountCatalog()
     const search = wrapper.find('input[type="search"]')
+    const resultSummary = wrapper.find('.result-summary')
     const selects = wrapper.findAll('.rail-field select')
     const sideButton = (label) =>
       wrapper.findAll('.side-option').find((button) => button.text() === label)
@@ -103,6 +150,11 @@ describe('portfolio catalog', () => {
     await selects[1].setValue('Vue 3')
     expect(wrapper.findAll('.project-sample')).toHaveLength(1)
     expect(wrapper.text()).toContain('宠物玩具商城')
+    expect(wrapper.find('label[for="catalog-project-search"]').text()).toBe('搜索项目')
+    expect(resultSummary.attributes('role')).toBe('status')
+    expect(resultSummary.attributes('aria-live')).toBe('polite')
+    expect(resultSummary.attributes('aria-atomic')).toBe('true')
+    expect(resultSummary.text()).toContain('显示 1 个项目')
 
     await sideButton('用户端').trigger('click')
     expect(wrapper.findAll('.project-sample')).toHaveLength(1)
@@ -110,7 +162,11 @@ describe('portfolio catalog', () => {
 
     await wrapper.find('.rail-clear-button').trigger('click')
     expect(wrapper.findAll('.project-sample')).toHaveLength(7)
-    expect(wrapper.find('.result-summary').text()).toContain('共 7 个项目')
+    expect(resultSummary.text()).toContain('共 7 个项目')
+
+    await search.setValue('不存在的项目')
+    expect(wrapper.find('.catalog-empty').exists()).toBe(true)
+    expect(resultSummary.text()).toContain('显示 0 个项目')
   })
 
   it('filters by declared preview-side availability and moves the segmented indicator', async () => {
@@ -177,12 +233,47 @@ describe('portfolio catalog', () => {
     expect(isSameProjectGeometry(rectangle, { ...rectangle, width: 641 })).toBe(false)
   })
 
+  it('maps exact source rectangles to a viewport-bounded mask polygon', () => {
+    const viewport = { innerWidth: 1000, innerHeight: 800 }
+    expect(
+      getProjectMaskPolygon({ x: -20, y: 80, width: 140, height: 120 }, viewport),
+    ).toEqual([
+      [0, 80],
+      [120, 80],
+      [120, 200],
+      [0, 200],
+    ])
+    expect(getProjectMaskPolygon({ x: 1200, y: 0, width: 100, height: 100 }, viewport)).toBeNull()
+    expect(getProjectMaskPolygon({ x: 0, y: 0, width: 0, height: 100 }, viewport)).toBeNull()
+  })
+
+  it('remembers decoded pixels and exact anchors without serializing stale geometry', async () => {
+    const image = {
+      complete: true,
+      naturalWidth: 640,
+      decode: vi.fn(() => Promise.resolve()),
+    }
+    await expect(prepareProjectImage('pet-toy-store', image)).resolves.toBe(true)
+    expect(isProjectImageReady('pet-toy-store')).toBe(true)
+    await expect(prepareProjectImage('pet-toy-store', image)).resolves.toBe(true)
+    expect(image.decode).toHaveBeenCalledTimes(1)
+
+    const rect = { x: 420, y: 180, width: 520, height: 325 }
+    const viewport = { innerWidth: 2560, innerHeight: 1440 }
+    rememberProjectMaskAnchor('pet-toy-store', rect, viewport)
+    expect(readProjectMaskAnchor('pet-toy-store', viewport)).toEqual(rect)
+    expect(readProjectMaskAnchor('pet-toy-store', { innerWidth: 390, innerHeight: 844 })).toBeNull()
+
+    resetProjectImagePreparation('pet-toy-store')
+    expect(isProjectImageReady('pet-toy-store')).toBe(false)
+  })
+
   it('restores the exact saved scroll position and returns focus without another scroll', () => {
     const card = document.createElement('article')
     card.className = 'project-sample'
     const link = document.createElement('a')
     card.dataset.projectSlug = 'travel-gear-store'
-    link.className = 'project-open'
+    link.className = 'project-card-link'
     link.href = '#'
     const visual = document.createElement('img')
     visual.dataset.projectVisual = 'catalog'
@@ -241,12 +332,34 @@ describe('Signal Desk visual contract', () => {
     expect(portfolioStyles).not.toMatch(/project-sample\.is-(?:tall|wide)/)
     expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*4\s*\/\s*3/)
     expect(portfolioStyles).not.toMatch(/aspect-ratio:\s*16\s*\/\s*8\.7/)
-    expect(cssBlock('.project-visual-host')).toMatch(/contain:\s*paint/)
-    expect(cssBlock('.project-visual-host')).toMatch(/transform-origin:\s*0\s+0/)
-    expect(cssBlock('.project-visual-host')).not.toMatch(/transition:\s*width|transition:\s*height/)
+    expect(portfolioStyles).not.toContain('.project-visual-host')
+    expect(portfolioStyles).toMatch(/::view-transition-new\(root\)/)
+    expect(portfolioStyles).toMatch(/@keyframes portfolio-mask-forward/)
+    expect(portfolioStyles).toMatch(/@keyframes portfolio-mask-back/)
+    expect(portfolioStyles).toMatch(/clip-path:\s*polygon/)
+    expect(portfolioStyles).not.toMatch(/portfolio-mask[^}]*scale\(/s)
     expect(portfolioStyles).not.toMatch(/transition-duration:\s*0\.01ms/)
-    expect(cssBlock('.author-layer')).toMatch(/visibility 0s linear/)
+    expect(cssBlock('.author-dialog')).toMatch(/display:\s*none/)
+    expect(cssBlock('.author-dialog')).toMatch(/allow-discrete/)
+    expect(cssBlock('.author-dialog')).toMatch(/--author-drawer-enter-transform/)
+    expect(cssBlock('.author-dialog')).toMatch(
+      /inset:\s*var\(--author-dialog-top\)\s+0\s+0\s+var\(--author-dialog-left\)/,
+    )
+    expect(cssBlock('.author-dialog')).toMatch(/overflow:\s*hidden/)
+    expect(cssBlock('.author-dialog')).toMatch(/width:\s*auto/)
+    expect(cssBlock('.author-dialog::backdrop')).toMatch(/background:\s*transparent/)
+    expect(cssBlock('.author-scrim')).toMatch(/z-index:\s*0/)
+    expect(cssBlock('.author-scrim')).toMatch(/inset:\s*0/)
     expect(cssBlock('.author-panel')).toMatch(/opacity:\s*0/)
+    expect(cssBlock('.author-panel')).toMatch(/width:\s*min\(440px,\s*calc\(100% - 24px\)\)/)
+    expect(cssBlock('.author-panel')).toMatch(/box-shadow:\s*18px\s+0\s+28px\s+-10px/)
+    expect(portfolioStyles).not.toContain('.author-focus-list')
+    expect(portfolioStyles).toMatch(
+      /\.catalog-shell\s*\{[^}]*min-height:\s*100dvh/s,
+    )
+    expect(portfolioStyles).toMatch(
+      /\.control-rail\s*\{[^}]*top:\s*0;[^}]*height:\s*100dvh/s,
+    )
     expect(cssBlock('.project-flow-leave-active')).toMatch(/var\(--motion-exit\)/)
   })
 
@@ -261,7 +374,11 @@ describe('Signal Desk visual contract', () => {
     expect(cssBlock('.preview-frame')).toMatch(/height:\s*1440px/)
   })
 
-  it('uses the persistent visual host instead of route-level View Transition snapshots', () => {
+  it('uses mask-only view transition surfaces instead of transformed image geometry', () => {
+    const appSource = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/App.vue'),
+      'utf8',
+    )
     const catalogSource = readFileSync(
       resolve(process.cwd(), 'apps/portfolio/src/components/ProjectCatalog.vue'),
       'utf8',
@@ -274,10 +391,48 @@ describe('Signal Desk visual contract', () => {
       resolve(process.cwd(), 'apps/portfolio/src/utils/projectVisualMotion.js'),
       'utf8',
     )
+    expect(appSource).not.toContain('project-visual-host')
     expect(`${catalogSource}\n${caseSource}\n${motionSource}`).not.toMatch(
-      /startViewTransition|viewTransitionName|project-shot/,
+      /projectVisualState|setHostGeometry|viewTransitionName|project-shot/,
     )
-    expect(portfolioStyles).not.toMatch(/::view-transition-/)
+    expect(motionSource).toContain('document.startViewTransition')
+    expect(motionSource).not.toMatch(/\.style\.transform|scale\(/)
+    expect(portfolioStyles).toMatch(/::view-transition-new\(root\)/)
+    expect(portfolioStyles).toMatch(
+      /html\[data-portfolio-mask='back'\]::view-transition-old\(root\)\s*\{[^}]*z-index:\s*2[^}]*animation:\s*portfolio-mask-back/s,
+    )
+    expect(portfolioStyles).toMatch(
+      /html\[data-portfolio-mask='back'\]::view-transition-new\(root\)\s*\{[^}]*z-index:\s*1[^}]*animation:\s*none[^}]*clip-path:\s*none/s,
+    )
+    const backKeyframeStart = portfolioStyles.indexOf('@keyframes portfolio-mask-back')
+    const backKeyframes = portfolioStyles.slice(
+      backKeyframeStart,
+      portfolioStyles.indexOf('\n.shell {', backKeyframeStart),
+    )
+    expect(backKeyframes).toContain('clip-path: polygon(-1px -1px')
+    expect(backKeyframes).toContain('var(--portfolio-mask-x) var(--portfolio-mask-y)')
+    expect(backKeyframes).toContain('opacity: 0')
+    expect(portfolioStyles).not.toMatch(/\.project-visual-host/)
+    expect(cssBlock('.is-first-entry .control-rail')).not.toMatch(/scale\(/)
+    const sampleEnter = portfolioStyles.match(/@keyframes sample-enter\s*\{([\s\S]*?)\n\}/)?.[1]
+    expect(sampleEnter).toContain('opacity: 0.74')
+    expect(sampleEnter).toContain('transform: translateY(8px)')
+    expect(sampleEnter).toContain('transform: translateY(0)')
+    expect(sampleEnter).not.toContain('scale(')
+    expect(portfolioStyles).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.project-sample\.is-entry-card[\s\S]*?animation:\s*catalog-reduced-fade/,
+    )
+
+    expect(portfolioStyles).toMatch(
+      /\.rail-select-shell select\s*\{[^}]*appearance:\s*none/s,
+    )
+    expect(portfolioStyles).toMatch(
+      /\.rail-select-shell select\s*\{[^}]*padding:\s*0\s+38px\s+0\s+10px/s,
+    )
+    expect(cssBlock('.rail-select-arrow')).toMatch(/pointer-events:\s*none/)
+    expect(portfolioStyles).toMatch(/\.rail-select-shell select:focus-visible/)
+    expect(portfolioStyles).toMatch(/\.rail-select-shell select:open/)
+    expect(portfolioStyles).toMatch(/\.rail-select-shell select:disabled/)
   })
 })
 

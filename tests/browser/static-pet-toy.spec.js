@@ -181,10 +181,10 @@ for (const viewport of viewports) {
     await page.goto('/projects')
     await expect(page.locator('.catalog-shell')).toBeVisible()
     const firstVisit = await page.evaluate(() => window.__staticPetToyProbe)
-    expect(firstVisit.hasHeader).toBe(true)
+    expect(firstVisit.hasHeader).toBe(false)
     expect(
       [...firstVisit.frames, ...firstVisit.mutations].filter((entry) => entry.header),
-    ).not.toHaveLength(0)
+    ).toHaveLength(0)
 
     await page.goto('/projects/pet-toy-store')
     await expect(page.getByRole('link', { name: /打开用户端/ })).toBeVisible()
