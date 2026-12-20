@@ -1278,10 +1278,6 @@ h1 {
   scrollbar-color: var(--rail-raised) var(--rail);
 }
 
-.is-first-entry .control-rail {
-  animation: rail-enter 220ms var(--ease-signal-out) backwards;
-}
-
 .rail-topline {
   display: flex;
   align-items: center;
@@ -2254,17 +2250,6 @@ h1 {
   background: var(--selected);
 }
 
-@keyframes rail-enter {
-  from {
-    opacity: 0.78;
-    transform: translateX(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes sample-enter {
   from {
     opacity: 0.74;
@@ -2668,7 +2653,6 @@ h1 {
     animation: none !important;
   }
 
-  .is-first-entry .control-rail,
   .project-sample.is-entry-card {
     animation: catalog-reduced-fade 140ms ease both !important;
   }

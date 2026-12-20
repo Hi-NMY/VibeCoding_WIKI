@@ -354,6 +354,7 @@ for (const viewport of viewports) {
         await route.continue()
       })
       await slowPage.goto('/projects', { waitUntil: 'domcontentloaded' })
+      await expect(slowPage.locator('#portfolio-load-screen')).toHaveCount(0)
       const slowLink = slowPage.locator(
         '.project-sample[data-project-slug="pet-toy-store"] .project-card-link',
       )
@@ -373,6 +374,7 @@ for (const viewport of viewports) {
         route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing' }),
       )
       await failedPage.goto('/projects', { waitUntil: 'networkidle' })
+      await expect(failedPage.locator('#portfolio-load-screen')).toHaveCount(0)
       const failedLink = failedPage.locator(
         '.project-sample[data-project-slug="travel-gear-store"] .project-card-link',
       )

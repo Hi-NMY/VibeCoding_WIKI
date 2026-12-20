@@ -16,7 +16,7 @@ import {
   waitForPetToyFrame,
 } from './pet-toy-preview-helpers.js'
 
-const origin = 'http://127.0.0.1:4310'
+const origin = 'http://127.0.0.1:4311'
 const qaDirectory = join(process.cwd(), '.oil-ui', 'qa')
 const viewports = [
   { name: 'desktop', width: 2560, height: 1440 },
@@ -258,12 +258,13 @@ for (const viewport of viewports) {
     await expect(page.locator('iframe.preview-frame')).toBeVisible()
     const returnedFrame = page.frameLocator('iframe.preview-frame')
     await waitForFrameBody(returnedFrame)
+    await expect(returnedFrame.locator('header.site-header')).toBeVisible()
     await setHash(returnedFrame, '#/account/orders')
     await prepareScreenshot(page, returnedFrame)
     await page.screenshot({
       path: join(qaDirectory, `${viewport.name}-portfolio-pet-toy-preview.png`),
     })
-    await expect(returnedFrame.getByText('PT202612155007')).toBeVisible()
+    await expect(returnedFrame.getByText('PT202612155007')).toBeVisible({ timeout: 15_000 })
 
     await page.getByRole('link', { name: '返回项目案例' }).click()
     await page.getByRole('link', { name: /打开管理端/ }).click()

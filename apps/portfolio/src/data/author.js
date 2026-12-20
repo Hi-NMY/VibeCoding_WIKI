@@ -1,4 +1,4 @@
-import authorAvatar from '../assets/images/author/hi-nmy-github-avatar.png'
+import portfolioAuthorManifest from './portfolioAuthor.json'
 
 export const AUTHOR_PENDING_LABEL = '待补充'
 
@@ -9,16 +9,7 @@ export const AUTHOR_OPTIONAL_FIELDS = Object.freeze([
   { key: 'contact', label: '联系方式' },
 ])
 
-export const portfolioAuthor = Object.freeze({
-  account: 'Hi-NMY',
-  displayName: '',
-  role: '项目作者 / 独立开发',
-  introduction: '',
-  location: '',
-  contact: '',
-  avatar: authorAvatar,
-  githubUrl: 'https://github.com/Hi-NMY',
-})
+export const portfolioAuthor = Object.freeze({ ...portfolioAuthorManifest })
 
 export function getAuthorDisplayName(author = portfolioAuthor) {
   return author.displayName?.trim() || author.account

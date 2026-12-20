@@ -85,6 +85,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import { readCatalogMemory } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
+import { scheduleInitialFocus } from '@/utils/initialLoad'
 import { navigateWithProjectMask } from '@/utils/projectVisualMotion'
 
 const props = defineProps({
@@ -152,7 +153,9 @@ function formatDate(value) {
 
 onMounted(() => {
   nextTick(() => {
-    document.querySelector('#case-title')?.focus?.({ preventScroll: true })
+    scheduleInitialFocus(() => {
+      document.querySelector('#case-title')?.focus?.({ preventScroll: true })
+    })
   })
 })
 </script>

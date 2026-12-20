@@ -7,12 +7,14 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import vueSetupExtend from 'vite-plugin-vue-setup-extend'
 
 import { createDemoPreviewPlugin } from '../../tools/demo-preview-middleware.mjs'
+import { createPortfolioInitialShellPlugin } from '../../tools/portfolio-initial-shell.mjs'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    createPortfolioInitialShellPlugin(),
     createDemoPreviewPlugin({ workspaceRoot: repoRoot }),
     vue(),
     tailwindcss(),

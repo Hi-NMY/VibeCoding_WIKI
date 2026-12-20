@@ -6,8 +6,8 @@
     <aside class="control-rail" aria-label="项目筛选与作者信息">
       <div class="rail-topline">
         <a class="rail-brand" href="/projects" @click.prevent="goToCatalog">
-          <span class="rail-brand-mark" aria-hidden="true">VCW</span>
-          <span>VibeCoding WIKI</span>
+          <span class="rail-brand-mark" aria-hidden="true">{{ catalogRailCopy.brandMark }}</span>
+          <span>{{ catalogRailCopy.brandName }}</span>
         </a>
         <button
           class="mobile-filter-toggle"
@@ -41,7 +41,7 @@
         <form class="rail-filters" @submit.prevent>
           <div class="rail-field rail-search-field">
             <div class="rail-search-heading">
-              <label for="catalog-project-search">搜索项目</label>
+              <label for="catalog-project-search">{{ catalogRailCopy.searchLabel }}</label>
               <span
                 class="result-summary"
                 role="status"
@@ -56,7 +56,7 @@
                 id="catalog-project-search"
                 :value="search"
                 type="search"
-                placeholder="输入项目标题"
+                :placeholder="catalogRailCopy.searchPlaceholder"
                 autocomplete="off"
                 @input="setSearch($event.target.value)"
               />
@@ -64,10 +64,10 @@
           </div>
 
           <label class="rail-field">
-            <span>业务类型</span>
+            <span>{{ catalogRailCopy.businessLabel }}</span>
             <span class="rail-select-shell">
               <select :value="businessType" @change="setBusinessType($event.target.value)">
-                <option value="">全部业务</option>
+                <option value="">{{ catalogRailCopy.allBusinessLabel }}</option>
                 <option v-for="type in businessTypes" :key="type" :value="type">
                   {{ type }}
                 </option>
@@ -77,10 +77,10 @@
           </label>
 
           <label class="rail-field">
-            <span>技术框架</span>
+            <span>{{ catalogRailCopy.frameworkLabel }}</span>
             <span class="rail-select-shell">
               <select :value="framework" @change="setFramework($event.target.value)">
-                <option value="">全部框架</option>
+                <option value="">{{ catalogRailCopy.allFrameworkLabel }}</option>
                 <option v-for="item in frameworks" :key="item" :value="item">
                   {{ item }}
                 </option>
@@ -90,7 +90,7 @@
           </label>
 
           <fieldset class="side-filter-field">
-            <legend>预览端</legend>
+            <legend>{{ catalogRailCopy.previewSideLabel }}</legend>
             <div
               class="side-filter"
               :style="{ '--side-index': sideIndex }"
@@ -118,13 +118,13 @@
             @click="clearFilters"
           >
             <RotateCcw :size="15" aria-hidden="true" />
-            清除筛选
+            {{ catalogRailCopy.clearLabel }}
           </button>
         </form>
 
         <div class="rail-note">
-          <strong>展示说明</strong>
-          <p>数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记</p>
+          <strong>{{ catalogRailCopy.noteTitle }}</strong>
+          <p>{{ catalogRailCopy.note }}</p>
         </div>
       </div>
     </aside>
@@ -208,7 +208,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import {
   ArrowRight,
   ChevronDown,
@@ -221,7 +221,18 @@ import { useRouter } from 'vue-router'
 
 import AuthorProfilePanel from '@/components/AuthorProfilePanel.vue'
 import { portfolioAuthor } from '@/data/author'
-import { readCatalogMemory, rememberCatalogState } from '@/data/catalogMemory'
+import {
+  catalogRailCopy,
+  catalogSideOptions,
+  getCatalogBusinessTypes,
+  getCatalogFrameworks,
+  getCatalogResultSummary,
+} from '@/data/catalogOptions'
+import {
+  readCatalogMemory,
+  readCatalogSnapshot,
+  rememberCatalogState,
+} from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { portfolioProjects } from '@/data/projects'
 import { projectDetailPath } from '@/router'
@@ -234,6 +245,11 @@ import {
   navigateWithProjectMask,
   prepareProjectImage,
 } from '@/utils/projectVisualMotion'
+import {
+  deferInitialReveal,
+  reportInitialLoadStage,
+  scheduleInitialFocus,
+} from '@/utils/initialLoad'
 
 const props = defineProps({
   projects: {
@@ -244,11 +260,30 @@ const props = defineProps({
 
 const emit = defineEmits(['filters-change', 'project-open'])
 const router = useRouter()
+const historySnapshot = readCatalogSnapshot(globalThis.history?.state)
 const memory = readCatalogMemory()
-const firstEntry = claimCatalogFirstPresentation()
+if (historySnapshot) {
+  reportInitialLoadStage('catalog')
+}
+const firstEntryClaimed = claimCatalogFirstPresentation()
+const firstEntry = ref(firstEntryClaimed)
 const entryCardSlugs = ref(
-  new Set(firstEntry ? props.projects.map((project) => project.slug) : []),
+  new Set(firstEntryClaimed ? props.projects.map((project) => project.slug) : []),
 )
+const firstEntryDeferred =
+  firstEntryClaimed &&
+  deferInitialReveal(async (mode) => {
+    if (mode === 'loader-reduced') {
+      return
+    }
+    firstEntry.value = true
+    entryCardSlugs.value = new Set(props.projects.map((project) => project.slug))
+    await nextTick()
+  })
+if (firstEntryDeferred) {
+  firstEntry.value = false
+  entryCardSlugs.value = new Set()
+}
 
 const search = ref(memory.search)
 const businessType = ref(memory.businessType)
@@ -281,19 +316,10 @@ function finishEntryCardAnimation(source) {
   entryCardSlugs.value = remaining
 }
 
-const sideOptions = [
-  { value: '', label: '全部' },
-  { value: 'front', label: '用户端' },
-  { value: 'admin', label: '管理端' },
-  { value: 'both', label: '双端' },
-]
+const sideOptions = catalogSideOptions
 
-const businessTypes = computed(() =>
-  [...new Set(props.projects.flatMap((project) => project.businessTypes))].sort(),
-)
-const frameworks = computed(() =>
-  [...new Set(props.projects.flatMap((project) => project.frameworks))].sort(),
-)
+const businessTypes = computed(() => getCatalogBusinessTypes(props.projects))
+const frameworks = computed(() => getCatalogFrameworks(props.projects))
 const hasFilters = computed(() =>
   Boolean(search.value || businessType.value || framework.value || previewSide.value),
 )
@@ -321,9 +347,7 @@ const filteredProjects = computed(() => {
   })
 })
 const resultSummary = computed(() =>
-  hasFilters.value
-    ? `显示 ${filteredProjects.value.length} 个项目`
-    : `共 ${props.projects.length} 个项目`,
+  getCatalogResultSummary(props.projects.length, hasFilters.value, filteredProjects.value.length),
 )
 
 function syncFilters() {
@@ -444,7 +468,9 @@ onMounted(() => {
   const snapshot = readCatalogMemory()
   if (snapshot.sourceSlug) {
     restoreCatalogPosition(snapshot.sourceSlug, snapshot.scrollY)
-    restoreCatalogFocus(snapshot.sourceSlug)
+    scheduleInitialFocus(() => {
+      restoreCatalogFocus(snapshot.sourceSlug)
+    })
   }
 })
 
