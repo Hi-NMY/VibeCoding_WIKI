@@ -344,13 +344,25 @@ export async function runPetToyFrontResetRegression(page, problems) {
   await loginPetToyFront(frame)
 
   await setPetToyRoute(frame, '/account/pets')
+  await expect(frame.locator('.pet-card').filter({ hasText: '年糕' })).toBeVisible()
+  await page.waitForTimeout(200)
   await expect(frame.getByRole('button', { name: '新增宠物', exact: true })).toBeVisible()
   await frame.getByRole('button', { name: '新增宠物', exact: true }).click()
   await frame.getByPlaceholder('例如：年糕').fill('重置验收犬')
   await frame.locator('.type-grid button').filter({ hasText: '狗' }).click()
   await frame.getByRole('button', { name: '保存档案' }).click()
   const addedPet = frame.locator('.pet-card').filter({ hasText: '重置验收犬' })
-  await expect(addedPet).toBeVisible({ timeout: 15_000 })
+  try {
+    await addedPet.waitFor({ state: 'visible', timeout: 15_000 })
+  } catch (error) {
+    const formError = frame.locator('.form-error')
+    if (await formError.isVisible()) {
+      throw new Error(`Pet creation returned a form error: ${await formError.textContent()}`, {
+        cause: error,
+      })
+    }
+    throw error
+  }
 
   const beforeReset = await readStorage(frame)
   expect(Object.hasOwn(beforeReset.local, PET_TOY_FRONT_AUTH_KEY)).toBe(true)

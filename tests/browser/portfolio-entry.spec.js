@@ -365,26 +365,52 @@ for (const viewport of entryViewports) {
       viewport: { width: viewport.width, height: viewport.height },
     })
     const page = await context.newPage()
+    await page.addInitScript(() => {
+      window.__catalogEntryAnimations = []
+      document.addEventListener(
+        'animationstart',
+        (event) => {
+          if (
+            !(event.target instanceof Element) ||
+            !event.target.matches('.project-sample.is-entry-card, .control-rail')
+          ) {
+            return
+          }
+          const style = getComputedStyle(event.target)
+          window.__catalogEntryAnimations.push({
+            animationName: style.animationName,
+            opacity: Number(style.opacity),
+            pointerEvents: style.pointerEvents,
+            target: event.target.matches('.project-sample') ? 'card' : 'rail',
+          })
+        },
+        true,
+      )
+    })
     await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => window.__catalogEntryAnimations.length >= 7)
 
-    const initial = await page.locator('.project-sample.is-entry-card').first().evaluate(
-      (element) => ({
-        animationName: getComputedStyle(element).animationName,
-        opacity: Number(getComputedStyle(element).opacity),
-        pointerEvents: getComputedStyle(element).pointerEvents,
-      }),
+    const initial = await page.evaluate(() =>
+      structuredClone(window.__catalogEntryAnimations),
     )
-    expect(initial.animationName).toBe('sample-enter')
-    expect(initial.opacity).toBeGreaterThan(0)
-    expect(initial.pointerEvents).not.toBe('none')
+    expect(initial).toHaveLength(7)
+    expect(initial.every((entry) => entry.target === 'card')).toBe(true)
+    expect(initial.every((entry) => entry.animationName === 'sample-enter')).toBe(true)
+    expect(initial.every((entry) => entry.opacity > 0)).toBe(true)
+    expect(initial.every((entry) => entry.pointerEvents !== 'none')).toBe(true)
+    expect(
+      await page
+        .locator('.catalog-shell > .control-rail')
+        .evaluate((element) => getComputedStyle(element).animationName),
+    ).toBe('none')
 
-    await expect(page.locator('.project-sample.is-entry-card')).toHaveCount(0)
     await page.locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link').click()
     await expect(page).toHaveURL(`${portfolioUrl}/projects/travel-gear-store`)
     await page.locator('.back-link').click()
     await expect(page).toHaveURL(`${portfolioUrl}/projects`)
     await expect(page.locator('.catalog-shell')).not.toHaveClass(/is-first-entry/)
     await expect(page.locator('.project-sample.is-entry-card')).toHaveCount(0)
+    expect(await page.evaluate(() => window.__catalogEntryAnimations.length)).toBe(7)
     await context.close()
   })
 
@@ -396,21 +422,48 @@ for (const viewport of entryViewports) {
       reducedMotion: 'reduce',
     })
     const page = await context.newPage()
-    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
-
-    const state = await page.locator('.project-sample.is-entry-card').first().evaluate((element) => {
-      const style = getComputedStyle(element)
-      return {
-        animationName: style.animationName,
-        opacity: Number(style.opacity),
-        pointerEvents: style.pointerEvents,
-        transform: style.transform,
-      }
+    await page.addInitScript(() => {
+      window.__catalogReducedFades = []
+      document.addEventListener(
+        'animationstart',
+        (event) => {
+          if (!(event.target instanceof Element)) {
+            return
+          }
+          const style = getComputedStyle(event.target)
+          if (style.animationName === 'catalog-reduced-fade') {
+            window.__catalogReducedFades.push({
+              name: style.animationName,
+              opacity: Number(style.opacity),
+              pointerEvents: style.pointerEvents,
+              transform: style.transform,
+              target: event.target.matches('.project-sample') ? 'card' : 'rail',
+            })
+          }
+        },
+        true,
+      )
     })
-    expect(state.animationName).toBe('catalog-reduced-fade')
-    expect(state.opacity).toBeGreaterThan(0)
-    expect(state.pointerEvents).not.toBe('none')
-    expect(state.transform).toBe('none')
+    await page.route('**/projects', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace(
+        'data-show-after="150"',
+        'data-show-after="5000"',
+      )
+      await route.fulfill({ response, body })
+    })
+    await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => window.__catalogReducedFades.length >= 7)
+
+    const states = await page.evaluate(() => window.__catalogReducedFades)
+    expect(states).toHaveLength(7)
+    expect(states.every((state) => state.target === 'card')).toBe(true)
+    for (const state of states) {
+      expect(state.name).toBe('catalog-reduced-fade')
+      expect(state.opacity).toBeGreaterThan(0)
+      expect(state.pointerEvents).not.toBe('none')
+      expect(state.transform).toBe('none')
+    }
     await context.close()
   })
 }
