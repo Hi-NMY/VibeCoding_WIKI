@@ -8,6 +8,11 @@ import { routerKey } from 'vue-router'
 import ProjectCase from '../apps/portfolio/src/components/ProjectCase.vue'
 import ProjectCatalog from '../apps/portfolio/src/components/ProjectCatalog.vue'
 import { resetCatalogMemory } from '../apps/portfolio/src/data/catalogMemory.js'
+import { catalogRailCopy } from '../apps/portfolio/src/data/catalogOptions.js'
+import {
+  createCatalogSnapshot,
+  createPortfolioEntry,
+} from '../apps/portfolio/src/data/portfolioNavigation.js'
 import { projectScreenshots } from '../apps/portfolio/src/data/projectScreenshots.js'
 import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
 import {
@@ -73,9 +78,34 @@ beforeEach(() => {
 })
 
 describe('portfolio catalog', () => {
+  it('centralizes the exact simulation notice and inquiry entry copy', () => {
+    expect(catalogRailCopy.simulationNotice).toBe(
+      '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+    )
+    expect(catalogRailCopy.demandEntryLabel).toBe('若没有你中意的项目，请点击 说出需求')
+    expect(catalogRailCopy.consultationEntryLabel).toBe('对项目有疑问？想咨询？，请点击联系我')
+  })
+
+  it('keeps the simulation notice and both inquiry actions in the rail bottom region', () => {
+    const { wrapper } = mountCatalog()
+    const bottom = wrapper.find('.control-rail > .rail-bottom')
+    const buttons = bottom.findAll('.inquiry-entry')
+
+    expect(bottom.find('.rail-simulation-note').text()).toBe(
+      '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+    )
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0].text()).toBe('若没有你中意的项目，请点击 说出需求')
+    expect(buttons[1].text()).toBe('对项目有疑问？想咨询？，请点击联系我')
+    expect(cssBlock('.control-rail')).toMatch(
+      /grid-template-rows:\s*auto auto minmax\(0, 1fr\) auto/,
+    )
+    expect(cssBlock('.control-rail')).toMatch(/overflow:\s*hidden/)
+    expect(cssBlock('.rail-content')).toMatch(/overflow-y:\s*auto/)
+  })
+
   it('reports catalog restoration only when a saved history snapshot was read', () => {
-    const snapshot = {
-      version: 1,
+    const catalog = createCatalogSnapshot({
       search: '宠物',
       businessType: '',
       framework: '',
@@ -84,8 +114,14 @@ describe('portfolio catalog', () => {
       sourceSlug: '',
       sourceViewport: { width: 0, height: 0 },
       hasEnteredCatalog: true,
-    }
-    window.history.replaceState({ portfolioCatalog: snapshot }, '', window.location.href)
+    })
+    const snapshot = createPortfolioEntry({
+      route: { name: 'projects' },
+      documentId: 'component-test',
+      entryId: 'component-test-entry',
+      catalog,
+    })
+    window.history.replaceState({ portfolioEntry: snapshot }, '', window.location.href)
     const stage = vi.fn()
     window.__VCW_INITIAL_LOAD__ = { version: 1, stage, ready: vi.fn() }
 
@@ -177,7 +213,9 @@ describe('portfolio catalog', () => {
       expect(card.text()).toContain(project.frameworkSummary)
       expect(card.text()).toContain(project.updatedAt.replaceAll('-', '.'))
       expect(card.findAll('.project-card-link')).toHaveLength(1)
-      expect(card.find('.project-card-link').findAll('a, button, input, select, textarea')).toHaveLength(0)
+      expect(
+        card.find('.project-card-link').findAll('a, button, input, select, textarea'),
+      ).toHaveLength(0)
       expect(card.findAll('.project-open')).toHaveLength(1)
       expect(card.find('.project-open').text()).toContain('查看项目')
       expect(card.find('.project-card-link').attributes('aria-labelledby')).toBe(
@@ -309,9 +347,7 @@ describe('portfolio catalog', () => {
 
   it('maps exact source rectangles to a viewport-bounded mask polygon', () => {
     const viewport = { innerWidth: 1000, innerHeight: 800 }
-    expect(
-      getProjectMaskPolygon({ x: -20, y: 80, width: 140, height: 120 }, viewport),
-    ).toEqual([
+    expect(getProjectMaskPolygon({ x: -20, y: 80, width: 140, height: 120 }, viewport)).toEqual([
       [0, 80],
       [120, 80],
       [120, 200],
@@ -428,12 +464,8 @@ describe('Signal Desk visual contract', () => {
     expect(cssBlock('.author-panel')).toMatch(/width:\s*min\(440px,\s*calc\(100% - 24px\)\)/)
     expect(cssBlock('.author-panel')).toMatch(/box-shadow:\s*18px\s+0\s+28px\s+-10px/)
     expect(portfolioStyles).not.toContain('.author-focus-list')
-    expect(portfolioStyles).toMatch(
-      /\.catalog-shell\s*\{[^}]*min-height:\s*100dvh/s,
-    )
-    expect(portfolioStyles).toMatch(
-      /\.control-rail\s*\{[^}]*top:\s*0;[^}]*height:\s*100dvh/s,
-    )
+    expect(portfolioStyles).toMatch(/\.catalog-shell\s*\{[^}]*min-height:\s*100dvh/s)
+    expect(portfolioStyles).toMatch(/\.control-rail\s*\{[^}]*top:\s*0;[^}]*height:\s*100dvh/s)
     expect(cssBlock('.project-flow-leave-active')).toMatch(/var\(--motion-exit\)/)
   })
 
@@ -449,10 +481,7 @@ describe('Signal Desk visual contract', () => {
   })
 
   it('uses mask-only view transition surfaces instead of transformed image geometry', () => {
-    const appSource = readFileSync(
-      resolve(process.cwd(), 'apps/portfolio/src/App.vue'),
-      'utf8',
-    )
+    const appSource = readFileSync(resolve(process.cwd(), 'apps/portfolio/src/App.vue'), 'utf8')
     const catalogSource = readFileSync(
       resolve(process.cwd(), 'apps/portfolio/src/components/ProjectCatalog.vue'),
       'utf8',
@@ -498,9 +527,7 @@ describe('Signal Desk visual contract', () => {
       /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.project-sample\.is-entry-card[\s\S]*?animation:\s*catalog-reduced-fade/,
     )
 
-    expect(portfolioStyles).toMatch(
-      /\.rail-select-shell select\s*\{[^}]*appearance:\s*none/s,
-    )
+    expect(portfolioStyles).toMatch(/\.rail-select-shell select\s*\{[^}]*appearance:\s*none/s)
     expect(portfolioStyles).toMatch(
       /\.rail-select-shell select\s*\{[^}]*padding:\s*0\s+38px\s+0\s+10px/s,
     )
@@ -555,6 +582,8 @@ describe('project case', () => {
 
     expect(wrapper.findAll('.primary-button')).toHaveLength(0)
     expect(wrapper.findAll('.unavailable-entry')).toHaveLength(2)
-    expect(wrapper.text()).toContain('线上演示仅使用前端 mock 数据')
+    expect(wrapper.find('.case-notice').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('演示边界')
+    expect(wrapper.text()).not.toContain('线上演示仅使用前端 mock 数据')
   })
 })

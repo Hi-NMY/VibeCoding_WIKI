@@ -307,6 +307,14 @@ for (const viewport of viewports) {
     await expect(initialRail.locator('.rail-note p')).toHaveText(
       '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
     )
+    await expect(initialRail.locator('.rail-simulation-note')).toHaveText(
+      '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+    )
+    await expect(initialRail.locator('.inquiry-entry')).toHaveText([
+      '若没有你中意的项目，请点击 说出需求',
+      '对项目有疑问？想咨询？，请点击联系我',
+    ])
+    await expect(initialRail.locator('.rail-bottom button')).toHaveCount(0)
     await expect(loader).toHaveClass(/is-visible/)
     await expect(loader).toHaveAttribute('data-stage', 'resources')
     await expect(loader.locator('.load-title')).toHaveText('作品索引')
@@ -314,7 +322,9 @@ for (const viewport of viewports) {
     await expect(loader.locator('.load-recovery')).toBeHidden()
     await expect(loader).not.toContainText('%')
     await expect(loader).not.toContainText('spinner')
-    await expect(loader.locator('.spin, .loader, .orb').or(loader.locator('[class*="orb"]'))).toHaveCount(0)
+    await expect(
+      loader.locator('.spin, .loader, .orb').or(loader.locator('[class*="orb"]')),
+    ).toHaveCount(0)
     await expect(loader.locator('.load-stage')).toHaveText([
       /载入界面资源/,
       /恢复作品索引/,
@@ -378,6 +388,7 @@ for (const viewport of viewports) {
     expect(staticRail.avatarSrc).toMatch(/\/assets\/images\/author\/hi-nmy-github-avatar\.png$/)
     expect(staticRail.avatarWidth).toBeGreaterThan(0)
     expect(staticRail.scrollWidth).toBeLessThanOrEqual(staticRail.clientWidth)
+    const staticDock = await initialRail.locator('.rail-bottom').boundingBox()
     if (viewport.width > 900) {
       expect(layout.rail.left).toBeCloseTo(0, 0)
       expect(layout.rail.top).toBeCloseTo(0, 0)
@@ -403,6 +414,11 @@ for (const viewport of viewports) {
     await expect(page.locator('#app')).not.toHaveAttribute('inert')
     await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-booting')
     const vueRail = await readRailState(page, '.catalog-shell > .control-rail')
+    const vueDock = await page.locator('.catalog-shell .rail-bottom').boundingBox()
+    expect(vueDock.x).toBeCloseTo(staticDock.x, 0)
+    expect(vueDock.y).toBeCloseTo(staticDock.y, 0)
+    expect(vueDock.width).toBeCloseTo(staticDock.width, 0)
+    expect(vueDock.height).toBeCloseTo(staticDock.height, 0)
     expect(vueRail).toMatchObject({
       account: staticRail.account,
       role: staticRail.role,
@@ -484,11 +500,12 @@ for (const viewport of viewports) {
     expect(takeover.staticFrames.length).toBeGreaterThan(0)
     expect(takeover.vueFrames.length).toBeGreaterThan(0)
     expect(takeover.bothVisibleFrames).toBe(0)
-    expectPixelGeometry(
-      takeover.vueFrames[0],
-      takeover.staticFrames.at(-1),
-      ['left', 'top', 'width', 'height'],
-    )
+    expectPixelGeometry(takeover.vueFrames[0], takeover.staticFrames.at(-1), [
+      'left',
+      'top',
+      'width',
+      'height',
+    ])
     await expect(page.locator('.control-rail')).toHaveCount(1)
     await context.close()
   })
@@ -586,13 +603,8 @@ for (const viewport of viewports) {
     held.release()
     await expect(page.locator('#portfolio-load-screen')).toHaveCount(0)
     await expect(page.locator('#portfolio-initial-rail')).toHaveCount(0)
-    const exitAnimation = await page.evaluate(
-      () => window.__portfolioLoadScreenAnimations.at(-1),
-    )
-    expect(exitAnimation.frames).toEqual([
-      { opacity: '1' },
-      { opacity: 0 },
-    ])
+    const exitAnimation = await page.evaluate(() => window.__portfolioLoadScreenAnimations.at(-1))
+    expect(exitAnimation.frames).toEqual([{ opacity: '1' }, { opacity: 0 }])
     expect(exitAnimation.options).toMatchObject({ duration: 140, easing: 'linear' })
     expect(JSON.stringify(exitAnimation.frames)).not.toMatch(/clip|transform|translate|scale/i)
     await expect(page.locator('#app')).not.toHaveAttribute('inert')
@@ -654,7 +666,9 @@ for (const viewport of viewports) {
     )
     await expect(page.locator('.catalog-shell')).toHaveCount(1)
     expect(
-      await page.locator('.catalog-shell').evaluate((element) => element.getBoundingClientRect().width),
+      await page
+        .locator('.catalog-shell')
+        .evaluate((element) => element.getBoundingClientRect().width),
     ).toBeGreaterThan(0)
     await expect(page.locator('#app')).toHaveAttribute('inert')
 
@@ -664,7 +678,10 @@ for (const viewport of viewports) {
     await expect(page.locator('.catalog-shell')).toBeVisible()
     await expect
       .poll(() =>
-        page.locator('.project-sample img').first().evaluate((image) => image.naturalWidth),
+        page
+          .locator('.project-sample img')
+          .first()
+          .evaluate((image) => image.naturalWidth),
       )
       .toBeGreaterThan(0)
     await context.close()
@@ -699,7 +716,10 @@ test('settles a failed visible image instead of holding the load screen forever'
   await expect(page.locator('.catalog-shell')).toBeVisible()
   await expect
     .poll(() =>
-      page.locator('.project-sample img').first().evaluate((image) => image.naturalWidth),
+      page
+        .locator('.project-sample img')
+        .first()
+        .evaluate((image) => image.naturalWidth),
     )
     .toBe(0)
   await expect(page.locator('#app')).not.toHaveAttribute('inert')
@@ -816,7 +836,11 @@ test('reports catalog restoration only for a real saved history entry', async ({
   await page.goto('/projects', { waitUntil: 'networkidle' })
   await expect(page.locator('#portfolio-load-screen')).toHaveCount(0)
   expect(
-    await page.evaluate(() => Boolean(history.state?.portfolioCatalog)),
+    await page.evaluate(
+      () =>
+        history.state?.portfolioEntry?.version === 2 &&
+        Boolean(history.state?.portfolioEntry?.catalog),
+    ),
   ).toBe(true)
 
   let releaseImage
@@ -847,10 +871,7 @@ test('reports catalog restoration only for a real saved history entry', async ({
         .evaluate((element) => getComputedStyle(element).transform),
     )
     .toBe('matrix(1, 0, 0, 1, 0, 56)')
-  expect(await page.evaluate(() => window.__portfolioLoadStages)).toEqual([
-    'resources',
-    'catalog',
-  ])
+  expect(await page.evaluate(() => window.__portfolioLoadStages)).toEqual(['resources', 'catalog'])
 
   releaseImage()
   await expect(page.locator('#portfolio-load-screen')).toHaveCount(0)
@@ -976,7 +997,9 @@ test('starts only the right-side card entrance with the load-screen reveal and n
   held.release()
   await expect(page.locator('#portfolio-load-screen')).toHaveCount(0)
   await page.waitForFunction(
-    () => window.__portfolioRevealMotion.animations.filter((item) => item.target === 'card').length >= 7,
+    () =>
+      window.__portfolioRevealMotion.animations.filter((item) => item.target === 'card').length >=
+      7,
   )
   const initial = await page.evaluate(() => structuredClone(window.__portfolioRevealMotion))
   const cards = initial.animations.filter((item) => item.target === 'card')
@@ -1118,7 +1141,8 @@ test('reveals the already laid-out catalog through one clip-only exit', async ({
               height: railRect.height,
             }
           : null,
-        destinationVisibility: getComputedStyle(document.querySelector('.catalog-shell')).visibility,
+        destinationVisibility: getComputedStyle(document.querySelector('.catalog-shell'))
+          .visibility,
         catalogCount: document.querySelectorAll('.catalog-shell').length,
         cardCount: document.querySelectorAll('.project-sample').length,
         detailCount: document.querySelectorAll('.case-page').length,
@@ -1209,9 +1233,8 @@ test('reveals the already laid-out catalog through one clip-only exit', async ({
                   height: railRect.height,
                 }
               : null,
-            destinationVisibility: getComputedStyle(
-              document.querySelector('.catalog-shell'),
-            ).visibility,
+            destinationVisibility: getComputedStyle(document.querySelector('.catalog-shell'))
+              .visibility,
             catalogCount: document.querySelectorAll('.catalog-shell').length,
             cardCount: document.querySelectorAll('.project-sample').length,
             detailCount: document.querySelectorAll('.case-page').length,
@@ -1388,16 +1411,12 @@ for (const viewport of viewports) {
       })
 
       releaseImage()
-      await page.waitForFunction(() =>
-        Boolean(window.__portfolioVisualLoaderAnimation),
-      )
+      await page.waitForFunction(() => Boolean(window.__portfolioVisualLoaderAnimation))
       await page.evaluate(async () => {
         const animation = window.__portfolioVisualLoaderAnimation
         animation.pause()
         animation.currentTime = 0
-        await new Promise((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(resolve)),
-        )
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       })
       const takeover = await readFrameState()
       expect(takeover).toMatchObject({ visibleRailCount: 1, railSource: 'vue' })
@@ -1408,16 +1427,13 @@ for (const viewport of viewports) {
       })
 
       for (const time of mode.frameTimes) {
-        await page.evaluate(
-          async (currentTime) => {
-            const animation = window.__portfolioVisualLoaderAnimation
-            animation.currentTime = currentTime
-            await new Promise((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve)),
-            )
-          },
-          time,
-        )
+        await page.evaluate(async (currentTime) => {
+          const animation = window.__portfolioVisualLoaderAnimation
+          animation.currentTime = currentTime
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          )
+        }, time)
         const frame = await readFrameState()
         expect(frame.visibleRailCount).toBe(1)
         expect(frame.railSource).toBe('vue')

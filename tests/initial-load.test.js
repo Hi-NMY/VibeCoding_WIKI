@@ -12,11 +12,34 @@ import {
 } from '../apps/portfolio/src/utils/initialLoad.js'
 import { injectPortfolioInitialShell } from '../tools/portfolio-initial-shell.mjs'
 
-const portfolioSource = readFileSync(
-  resolve(process.cwd(), 'apps/portfolio/index.html'),
-  'utf8',
-)
+const portfolioSource = readFileSync(resolve(process.cwd(), 'apps/portfolio/index.html'), 'utf8')
 const portfolioHtml = injectPortfolioInitialShell(portfolioSource)
+
+function savedCatalogHistory(catalog) {
+  return {
+    portfolioEntry: {
+      version: 2,
+      entryId: 'initial-load-entry',
+      documentId: 'initial-load-document',
+      route: { name: 'projects' },
+      predecessor: null,
+      scrollY: 0,
+      focus: null,
+      catalog: {
+        version: 2,
+        search: '',
+        businessType: '',
+        framework: '',
+        previewSide: '',
+        scrollY: 0,
+        sourceSlug: '',
+        sourceViewport: { width: 0, height: 0 },
+        hasEnteredCatalog: true,
+        ...catalog,
+      },
+    },
+  }
+}
 
 function parseInitialLoadHtml({
   overrides = {},
@@ -29,7 +52,10 @@ function parseInitialLoadHtml({
     .replace('<script type="module" src="/src/main.js"></script>', '')
     .replace(/data-show-after="\d+"/, `data-show-after="${overrides.showAfter ?? 150}"`)
     .replace(/data-slow-after="\d+"/, `data-slow-after="${overrides.slowAfter ?? 6000}"`)
-    .replace(/data-recovery-after="\d+"/, `data-recovery-after="${overrides.recoveryAfter ?? 12000}"`)
+    .replace(
+      /data-recovery-after="\d+"/,
+      `data-recovery-after="${overrides.recoveryAfter ?? 12000}"`,
+    )
 
   return new JSDOM(html, {
     runScripts: 'dangerously',
@@ -110,13 +136,18 @@ describe('portfolio initial load document', () => {
       '/assets/images/author/hi-nmy-github-avatar.png',
     )
     expect(rail.querySelector('.author-entry-copy strong').textContent).toBe('Hi-NMY')
-    expect(rail.querySelector('.author-entry-copy small').textContent).toBe(
-      '项目作者 / 独立开发',
-    )
+    expect(rail.querySelector('.author-entry-copy small').textContent).toBe('项目作者 / 独立开发')
     expect(rail.querySelector('input[type="search"]')).not.toBeNull()
     expect(rail.querySelectorAll('.rail-select-shell select')).toHaveLength(2)
     expect(rail.querySelectorAll('[data-side-option]')).toHaveLength(4)
     expect(rail.querySelector('.rail-note p').textContent).toContain('所有项目都有真实后端实现')
+    expect(rail.querySelector('.rail-simulation-note').textContent).toBe(
+      '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+    )
+    expect(
+      [...rail.querySelectorAll('.inquiry-entry')].map((element) => element.textContent.trim()),
+    ).toEqual(['若没有你中意的项目，请点击 说出需求', '对项目有疑问？想咨询？，请点击联系我'])
+    expect(rail.querySelectorAll('.rail-bottom button')).toHaveLength(0)
     expect(loader.parentElement.id).toBe('portfolio-initial-shell')
     expect(loader.parentElement.contains(rail)).toBe(true)
     expect(loader.classList.contains('is-visible')).toBe(false)
@@ -127,19 +158,12 @@ describe('portfolio initial load document', () => {
     vi.useFakeTimers()
     const dom = parseInitialLoadHtml({
       overrides: { showAfter: 5000 },
-      historyState: {
-        portfolioCatalog: {
-          version: 1,
-          search: '宠物',
-          businessType: '宠物零售',
-          framework: 'Vue 3',
-          previewSide: 'both',
-          scrollY: 0,
-          sourceSlug: '',
-          sourceViewport: { width: 0, height: 0 },
-          hasEnteredCatalog: true,
-        },
-      },
+      historyState: savedCatalogHistory({
+        search: '宠物',
+        businessType: '宠物零售',
+        framework: 'Vue 3',
+        previewSide: 'both',
+      }),
     })
     const rail = dom.window.document.getElementById('portfolio-initial-rail')
     const selects = rail.querySelectorAll('.rail-select-shell select')
@@ -159,19 +183,12 @@ describe('portfolio initial load document', () => {
     vi.useFakeTimers()
     const dom = parseInitialLoadHtml({
       overrides: { showAfter: 5000 },
-      historyState: {
-        portfolioCatalog: {
-          version: 1,
-          search: '宠物',
-          businessType: ['invalid'],
-          framework: 'Vue 3',
-          previewSide: 'both',
-          scrollY: 0,
-          sourceSlug: '',
-          sourceViewport: { width: 0, height: 0 },
-          hasEnteredCatalog: true,
-        },
-      },
+      historyState: savedCatalogHistory({
+        search: '宠物',
+        businessType: ['invalid'],
+        framework: 'Vue 3',
+        previewSide: 'both',
+      }),
     })
     const rail = dom.window.document.getElementById('portfolio-initial-rail')
 
@@ -234,9 +251,7 @@ describe('portfolio initial load document', () => {
       overrides: { showAfter: 150, slowAfter: 600, recoveryAfter: 1200 },
     })
     const { document, __VCW_INITIAL_LOAD__: controller } = dom.window
-    const status = document
-      .getElementById('portfolio-load-screen')
-      .querySelector('[role="status"]')
+    const status = document.getElementById('portfolio-load-screen').querySelector('[role="status"]')
     const reload = document.getElementById('portfolio-load-reload')
 
     vi.advanceTimersByTime(599)
@@ -275,9 +290,7 @@ describe('portfolio initial load document', () => {
 
     expect(loader.classList.contains('is-visible')).toBe(true)
     expect(loader.classList.contains('is-slow')).toBe(true)
-    expect(loader.querySelector('[role="status"]').textContent).toBe(
-      '网络较慢，仍在准备页面。',
-    )
+    expect(loader.querySelector('[role="status"]').textContent).toBe('网络较慢，仍在准备页面。')
     expect(dom.window.document.getElementById('portfolio-load-reload').hidden).toBe(true)
     dom.window.close()
   })
@@ -392,9 +405,7 @@ describe('portfolio initial load document', () => {
     })
     vi.advanceTimersByTime(150)
     await unavailable.window.__VCW_INITIAL_LOAD__.ready()
-    expect(
-      unavailable.window.document.getElementById('portfolio-load-screen'),
-    ).toBeNull()
+    expect(unavailable.window.document.getElementById('portfolio-load-screen')).toBeNull()
     unavailable.window.close()
 
     vi.useFakeTimers()

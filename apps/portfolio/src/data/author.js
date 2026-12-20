@@ -6,10 +6,11 @@ export const AUTHOR_OPTIONAL_FIELDS = Object.freeze([
   { key: 'displayName', label: '显示名称' },
   { key: 'introduction', label: '简介' },
   { key: 'location', label: '所在地' },
-  { key: 'contact', label: '联系方式' },
 ])
 
 export const portfolioAuthor = Object.freeze({ ...portfolioAuthorManifest })
+
+const CONFIRMED_CONTACT_TYPES = new Set(['wechat', 'xiaohongshu'])
 
 export function getAuthorDisplayName(author = portfolioAuthor) {
   return author.displayName?.trim() || author.account
@@ -26,4 +27,28 @@ export function getAuthorFieldRows(author = portfolioAuthor) {
     value: getAuthorFieldValue(author, key),
     pending: !author[key]?.trim(),
   }))
+}
+
+export function getAuthorContactRows(author = portfolioAuthor) {
+  if (!Array.isArray(author.contacts)) {
+    return []
+  }
+  return author.contacts
+    .filter(
+      (contact) =>
+        CONFIRMED_CONTACT_TYPES.has(contact?.type) &&
+        typeof contact.label === 'string' &&
+        contact.label.trim() &&
+        typeof contact.value === 'string' &&
+        contact.value.trim(),
+    )
+    .map((contact) => ({
+      type: contact.type,
+      label: contact.label.trim(),
+      value: contact.value.trim(),
+    }))
+}
+
+export function getAuthorAvatarAlt(author = portfolioAuthor) {
+  return `${getAuthorDisplayName(author)} 的头像`
 }

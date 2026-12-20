@@ -21,9 +21,7 @@ function escapeHtml(value) {
 function renderSelectOptions(values, emptyLabel) {
   return [
     `<option value="">${escapeHtml(emptyLabel)}</option>`,
-    ...values.map(
-      (value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`,
-    ),
+    ...values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`),
   ].join('')
 }
 
@@ -45,10 +43,7 @@ function serializeInlineJson(value) {
     .replaceAll('\u2029', '\\u2029')
 }
 
-export function createPortfolioInitialShellTokens({
-  author,
-  projects = portfolioProjects,
-} = {}) {
+export function createPortfolioInitialShellTokens({ author, projects = portfolioProjects } = {}) {
   const resolvedAuthor = author ?? portfolioAuthorManifest
   const filterData = createInitialCatalogFilterData(projects)
 
@@ -69,6 +64,9 @@ export function createPortfolioInitialShellTokens({
     PORTFOLIO_RAIL_CLEAR_LABEL: escapeHtml(catalogRailCopy.clearLabel),
     PORTFOLIO_RAIL_NOTE_TITLE: escapeHtml(catalogRailCopy.noteTitle),
     PORTFOLIO_RAIL_NOTE: escapeHtml(catalogRailCopy.note),
+    PORTFOLIO_RAIL_SIMULATION_NOTICE: escapeHtml(catalogRailCopy.simulationNotice),
+    PORTFOLIO_RAIL_DEMAND_ENTRY: escapeHtml(catalogRailCopy.demandEntryLabel),
+    PORTFOLIO_RAIL_CONSULTATION_ENTRY: escapeHtml(catalogRailCopy.consultationEntryLabel),
     PORTFOLIO_RAIL_RESULT_SUMMARY: escapeHtml(
       getCatalogResultSummary(projects.length, false, projects.length),
     ),
@@ -85,10 +83,7 @@ export function createPortfolioInitialShellTokens({
   })
 }
 
-export function injectPortfolioInitialShell(
-  html,
-  { author, projects = portfolioProjects } = {},
-) {
+export function injectPortfolioInitialShell(html, { author, projects = portfolioProjects } = {}) {
   const tokens = createPortfolioInitialShellTokens({ author, projects })
   let output = html
 
@@ -106,10 +101,7 @@ export function injectPortfolioInitialShell(
   return output
 }
 
-export function createPortfolioInitialShellPlugin({
-  author,
-  projects = portfolioProjects,
-} = {}) {
+export function createPortfolioInitialShellPlugin({ author, projects = portfolioProjects } = {}) {
   return {
     name: 'portfolio-initial-shell',
     transformIndexHtml: {
