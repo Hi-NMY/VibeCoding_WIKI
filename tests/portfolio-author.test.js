@@ -11,6 +11,7 @@ import {
   getAuthorFieldRows,
   portfolioAuthor,
 } from '../apps/portfolio/src/data/author.js'
+import portfolioAuthorManifest from '../apps/portfolio/src/data/portfolioAuthor.json'
 
 let wrapper
 
@@ -36,6 +37,11 @@ afterEach(() => {
 })
 
 describe('portfolio author data', () => {
+  it('keeps runtime author data aligned with the shared injected manifest', () => {
+    expect(portfolioAuthor).toEqual(portfolioAuthorManifest)
+    expect(portfolioAuthor.avatar).toBe('/assets/images/author/hi-nmy-github-avatar.png')
+  })
+
   it('contains only the verified public account, avatar, URL, and explicit pending fields', () => {
     expect(portfolioAuthor.account).toBe('Hi-NMY')
     expect(portfolioAuthor.githubUrl).toBe('https://github.com/Hi-NMY')

@@ -4,21 +4,21 @@ const repoRoot = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Za-
 
 export default defineConfig({
   testDir: '.',
-  testMatch: /(?:static-pet-toy|portfolio-navigation)\.spec\.js/,
+  testMatch: /(?:static-pet-toy|portfolio-navigation|portfolio-initial-load)\.spec\.js/,
   fullyParallel: false,
   workers: 1,
   timeout: 120_000,
   use: {
-    baseURL: 'http://127.0.0.1:4310',
+    baseURL: 'http://127.0.0.1:4311',
     channel: 'chrome',
     headless: true,
     actionTimeout: 10_000,
     navigationTimeout: 20_000,
   },
   webServer: {
-    command: 'node tools/serve-spa.mjs --dist dist --port 4310',
+    command: 'node tools/serve-spa.mjs --dist dist --port 4311',
     cwd: repoRoot,
-    url: 'http://127.0.0.1:4310/projects',
+    url: 'http://127.0.0.1:4311/projects',
     reuseExistingServer: false,
     timeout: 30_000,
   },

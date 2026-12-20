@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html
+  lang="zh-CN"
+  data-portfolio-booting
+  data-portfolio-initial-load="pending"
+>
   <head>
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.ico">
@@ -8,23 +12,1454 @@
       name="description"
       content="VibeCoding WIKI 项目作品集，浏览项目案例、技术框架与前端 mock 演示。"
     >
-    <title>VibeCoding WIKI · 项目作品</title>
+    <title>VibeCoding WIKI · 作品集</title>
     <style>
-      html,
-      body,
-      #app {
-        min-height: 100%;
+      :root {
+        color-scheme: light;
+        --load-ink: #171a1f;
+        --load-canvas: #f1f3f4;
+        --load-orange: #ff6726;
+        --load-muted: #56616c;
+        --load-line: rgb(23 26 31 / 18%);
+        --load-rail: #171a1f;
+        --load-rail-raised: #242a31;
+        --load-selected: #dce5ff;
+      }
+
+      * {
+        box-sizing: border-box;
       }
 
       html,
       body {
+        width: 100%;
+        min-width: 320px;
+        min-height: 100%;
         margin: 0;
-        background: #f1f3f4;
+        background: var(--load-canvas);
+        color: var(--load-ink);
+      }
+
+      html {
+        line-height: 1.5;
+      }
+
+      body {
+        overflow-x: hidden;
+        font-family:
+          Inter, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      #app {
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+
+      html[data-portfolio-booting] #app {
+        visibility: hidden;
+      }
+
+      .portfolio-initial-shell {
+        --portfolio-initial-rail-width: clamp(280px, 19vw, 340px);
+        position: fixed;
+        z-index: 1000;
+        inset: 0;
+        display: grid;
+        grid-template-columns: var(--portfolio-initial-rail-width) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .portfolio-initial-shell[data-rail-taken='true'] .portfolio-initial-rail {
+        display: none;
+      }
+
+      .portfolio-initial-rail {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        min-width: 0;
+        align-self: start;
+        grid-column: 1;
+        grid-row: 1;
+        flex-direction: column;
+        gap: 18px;
+        overflow-y: auto;
+        padding: 24px 22px 20px;
+        border-right: 1px solid #171a1f;
+        background: var(--load-rail);
+        color: var(--load-canvas);
+        pointer-events: none;
+        scrollbar-color: var(--load-rail-raised) var(--load-rail);
+      }
+
+      .portfolio-initial-rail a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .portfolio-initial-rail :where(button, input, select) {
+        margin: 0;
+        font: inherit;
+        letter-spacing: inherit;
+      }
+
+      .portfolio-initial-rail .icon {
+        display: block;
+        flex: none;
+      }
+
+      .rail-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .rail-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        color: var(--load-canvas);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.015em;
+      }
+
+      .rail-brand-mark {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        flex: none;
+        place-items: center;
+        border: 1px solid rgb(241 243 244 / 24%);
+        border-radius: 0;
+        background: var(--load-rail-raised);
+        color: var(--load-canvas);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+
+      .mobile-filter-toggle {
+        display: none;
+        min-height: 40px;
+        align-items: center;
+        gap: 7px;
+        padding: 0 12px;
+        border: 1px solid rgb(241 243 244 / 24%);
+        border-radius: 0;
+        background: var(--load-rail-raised);
+        color: var(--load-canvas);
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .author-entry {
+        display: grid;
+        width: 100%;
+        min-width: 0;
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 11px;
+        padding: 10px;
+        border: 1px solid rgb(241 243 244 / 18%);
+        border-radius: 0;
+        background: var(--load-rail-raised);
+        color: var(--load-canvas);
+        text-align: left;
+      }
+
+      .author-entry img {
+        display: block;
+        width: 42px;
+        height: 42px;
+        border: 1px solid rgb(241 243 244 / 20%);
+        border-radius: 0;
+        background: var(--load-rail);
+        object-fit: cover;
+      }
+
+      .author-entry-copy {
+        display: grid;
+        min-width: 0;
+        gap: 3px;
+      }
+
+      .author-entry-copy strong {
+        color: var(--load-canvas);
+        font-size: 13px;
+      }
+
+      .author-entry-copy small {
+        overflow: hidden;
+        color: #b5bec7;
+        font-size: 11px;
+        line-height: 1.3;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .author-entry > svg {
+        color: var(--load-selected);
+      }
+
+      .rail-content {
+        display: flex;
+        min-height: 0;
+        width: 100%;
+        flex: 1;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .rail-filters {
+        display: grid;
+        gap: 14px;
+      }
+
+      .rail-field,
+      .side-filter-field legend {
+        color: #c2cad2;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.03em;
+      }
+
+      .rail-field {
+        display: grid;
+        min-width: 0;
+        gap: 6px;
+      }
+
+      .rail-search-heading {
+        display: flex;
+        min-width: 0;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .rail-search-heading label {
+        color: #c2cad2;
+      }
+
+      .rail-search-field .result-summary {
+        flex: none;
+        color: var(--load-selected);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: 0.04em;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .rail-input-shell {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 8px;
+        padding-inline: 11px;
+        border: 1px solid rgb(241 243 244 / 24%);
+        border-radius: 0;
+        background: #111419;
+        color: #9faab5;
+      }
+
+      .rail-input-shell input,
+      .rail-select-shell select {
+        width: 100%;
+        min-height: 42px;
+        color: var(--load-canvas);
+        font-size: 12px;
+      }
+
+      .rail-input-shell input {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        outline: 0;
+      }
+
+      .rail-input-shell input::placeholder {
+        color: #8f9ba7;
+        opacity: 1;
+      }
+
+      .rail-select-shell {
+        position: relative;
+        display: block;
+        min-width: 0;
+      }
+
+      .rail-select-shell select {
+        width: 100%;
+        padding: 0 38px 0 10px;
+        border: 1px solid rgb(241 243 244 / 24%);
+        border-radius: 0;
+        background: #111419;
+        color-scheme: dark;
+        cursor: pointer;
+        appearance: none;
+      }
+
+      .rail-select-arrow {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        color: #aeb8c2;
+        pointer-events: none;
+        transform: translateY(-50%);
+      }
+
+      .rail-select-shell select option {
+        background: var(--load-rail-raised);
+        color: var(--load-canvas);
+      }
+
+      .side-filter-field {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      .side-filter-field legend {
+        margin-bottom: 6px;
+        padding: 0;
+      }
+
+      .side-filter {
+        --side-index: 0;
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 3px;
+        border: 1px solid rgb(241 243 244 / 18%);
+        border-radius: 0;
+        background: #111419;
+        isolation: isolate;
+      }
+
+      .side-filter-indicator {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        left: 3px;
+        width: calc((100% - 6px) / 4);
+        border-radius: 0;
+        background: var(--load-selected);
+        transform: translateX(calc(var(--side-index) * 100%));
+      }
+
+      .side-option {
+        position: relative;
+        z-index: 1;
+        min-height: 38px;
+        padding: 0 4px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: #b5bec7;
+        font-size: 11px;
+      }
+
+      .side-option[aria-pressed='true'] {
+        color: var(--load-ink);
+        font-weight: 700;
+      }
+
+      .rail-clear-button {
+        display: inline-flex;
+        min-height: 38px;
+        width: fit-content;
+        align-items: center;
+        gap: 7px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--load-selected);
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .rail-clear-button:disabled {
+        opacity: 0.35;
+      }
+
+      .rail-note {
+        margin-top: auto;
+        padding-top: 15px;
+        border-top: 1px solid rgb(241 243 244 / 20%);
+        color: #aeb8c2;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 10px;
+        line-height: 1.6;
+      }
+
+      .rail-note strong {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--load-canvas);
+        font-size: 11px;
+      }
+
+      .rail-note p {
+        margin: 0;
+      }
+
+      .portfolio-load-screen {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+        grid-column: 2;
+        grid-row: 1;
+        align-items: center;
+        overflow: hidden;
+        padding: 64px 96px;
+        background: var(--load-canvas);
+        color: var(--load-ink);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .portfolio-load-screen.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .portfolio-load-screen[data-phase='revealing'],
+      .portfolio-load-screen[data-phase='done'] {
+        pointer-events: none;
+      }
+
+      .load-main-inner {
+        width: min(1080px, 100%);
+        margin-block: auto;
+      }
+
+      .load-title {
+        margin: 0;
+        color: var(--load-ink);
+        font-family:
+          'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+        font-size: 112px;
+        font-weight: 700;
+        line-height: 0.98;
+        letter-spacing: 0;
+      }
+
+      .load-title-rule {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 168px;
+        gap: 28px;
+        align-items: end;
+        margin-top: 34px;
+        padding-top: 16px;
+        border-top: 1px solid var(--load-ink);
+      }
+
+      .load-status {
+        min-height: 24px;
+        margin: 0;
+        color: var(--load-ink);
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 24px;
+        letter-spacing: 0;
+      }
+
+      .load-title-ticks {
+        display: block;
+        height: 9px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgb(23 26 31 / 46%) 0,
+          rgb(23 26 31 / 46%) 1px,
+          transparent 1px,
+          transparent 12px
+        );
+      }
+
+      .load-index {
+        position: relative;
+        width: min(760px, 100%);
+        margin-top: 46px;
+        padding-left: 30px;
+      }
+
+      .load-signal {
+        position: absolute;
+        top: 12px;
+        bottom: 12px;
+        left: 3px;
+        width: 1px;
+        background: var(--load-line);
+      }
+
+      .load-signal-segment {
+        position: absolute;
+        top: 0;
+        left: -2px;
+        width: 5px;
+        height: 40px;
+        background: var(--load-orange);
+        transform: translateY(0);
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .portfolio-load-screen[data-stage='catalog'] .load-signal-segment {
+        transform: translateY(56px);
+      }
+
+      .portfolio-load-screen[data-stage='ready'] .load-signal-segment {
+        transform: translateY(112px);
+      }
+
+      .load-stages {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .load-stage {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 144px;
+        align-items: center;
+        min-height: 54px;
+        border-top: 1px solid var(--load-line);
+        color: var(--load-muted);
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: 0;
+        opacity: 0.48;
+        transition:
+          color 160ms ease,
+          opacity 160ms ease;
+      }
+
+      .load-stage:last-child {
+        border-bottom: 1px solid var(--load-line);
+      }
+
+      .load-stage-ticks {
+        display: block;
+        width: 100%;
+        height: 7px;
+        background: repeating-linear-gradient(
+          90deg,
+          rgb(23 26 31 / 32%) 0,
+          rgb(23 26 31 / 32%) 1px,
+          transparent 1px,
+          transparent 10px
+        );
+      }
+
+      .portfolio-load-screen[data-stage='resources'] [data-load-stage='resources'],
+      .portfolio-load-screen[data-stage='catalog'] [data-load-stage='catalog'],
+      .portfolio-load-screen[data-stage='ready'] [data-load-stage='ready'] {
+        color: var(--load-ink);
+        opacity: 1;
+      }
+
+      .load-recovery {
+        width: fit-content;
+        min-height: 44px;
+        margin-top: 26px;
+        padding: 0 18px;
+        border: 1px solid var(--load-ink);
+        border-radius: 0;
+        background: transparent;
+        color: var(--load-ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0;
+        cursor: pointer;
+        transition:
+          background-color 140ms ease,
+          color 140ms ease;
+      }
+
+      .load-recovery[hidden] {
+        display: none;
+      }
+
+      .load-recovery:hover {
+        background: var(--load-ink);
+        color: var(--load-canvas);
+      }
+
+      .load-recovery:focus-visible {
+        outline: 2px solid var(--load-orange);
+        outline-offset: 3px;
+      }
+
+      @media (max-width: 900px) {
+        .portfolio-initial-shell {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto minmax(0, 1fr);
+        }
+
+        .portfolio-initial-shell[data-rail-taken='true'] {
+          grid-template-rows: var(--portfolio-initial-rail-height, 0px) minmax(0, 1fr);
+        }
+
+        .portfolio-initial-rail {
+          position: sticky;
+          top: 0;
+          width: 100%;
+          height: auto;
+          gap: 10px;
+          padding: 12px 16px;
+          overflow: visible;
+          border-right: 0;
+          border-bottom: 1px solid var(--load-rail);
+        }
+
+        .rail-topline {
+          width: 100%;
+        }
+
+        .mobile-filter-toggle {
+          display: inline-flex;
+        }
+
+        .author-entry {
+          grid-template-columns: 36px minmax(0, 1fr) auto;
+          padding: 7px 10px;
+        }
+
+        .author-entry img {
+          width: 36px;
+          height: 36px;
+        }
+
+        .rail-content {
+          display: none;
+          flex: none;
+          gap: 16px;
+          padding-top: 4px;
+          border-top: 1px solid rgb(241 243 244 / 20%);
+        }
+
+        .rail-input-shell input,
+        .rail-select-shell select {
+          font-size: 16px;
+        }
+
+        .rail-select-shell select {
+          min-height: 44px;
+        }
+
+        .rail-note {
+          margin-top: 0;
+        }
+
+        .portfolio-load-screen {
+          grid-column: 1;
+          grid-row: 2;
+          align-items: flex-start;
+          overflow-x: hidden;
+          overflow-y: auto;
+          padding: 40px 22px max(28px, env(safe-area-inset-bottom));
+        }
+
+        .load-main-inner {
+          margin-block: 0;
+        }
+
+        .load-title {
+          font-size: 52px;
+          line-height: 1;
+        }
+
+        .load-title-rule {
+          grid-template-columns: minmax(0, 1fr) 86px;
+          gap: 16px;
+          margin-top: 24px;
+          padding-top: 14px;
+        }
+
+        .load-status {
+          min-height: 44px;
+          font-size: 13px;
+          line-height: 22px;
+        }
+
+        .load-index {
+          margin-top: 32px;
+          padding-left: 26px;
+        }
+
+        .load-stage {
+          grid-template-columns: minmax(0, 1fr) 82px;
+          min-height: 56px;
+          font-size: 12px;
+        }
+
+        .load-recovery {
+          margin-top: 24px;
+        }
+      }
+
+      @media (max-width: 420px) {
+        .portfolio-load-screen {
+          padding-right: 20px;
+          padding-left: 20px;
+        }
+
+        .load-title {
+          font-size: 46px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .portfolio-load-screen {
+          transition: opacity 140ms linear;
+        }
+
+        .load-stage,
+        .load-signal-segment,
+        .load-recovery {
+          transition: none;
+        }
+
+        .load-signal-segment {
+          transform: none !important;
+        }
       }
     </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app" inert aria-hidden="true" aria-busy="true"></div>
+
+    <div id="portfolio-initial-shell" class="portfolio-initial-shell" data-phase="pending">
+      <aside
+        id="portfolio-initial-rail"
+        class="control-rail portfolio-initial-rail"
+        aria-label="项目筛选与作者信息"
+        aria-hidden="true"
+        inert
+      >
+        <div class="rail-topline">
+          <a class="rail-brand" href="/projects">
+            <span class="rail-brand-mark" aria-hidden="true">__PORTFOLIO_RAIL_BRAND_MARK__</span>
+            <span>__PORTFOLIO_RAIL_BRAND_NAME__</span>
+          </a>
+          <button
+            class="mobile-filter-toggle"
+            type="button"
+            aria-controls="portfolio-initial-rail-content"
+            aria-expanded="false"
+          >
+            <svg
+              class="icon"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="21" x2="14" y1="4" y2="4"></line>
+              <line x1="10" x2="3" y1="4" y2="4"></line>
+              <line x1="21" x2="12" y1="12" y2="12"></line>
+              <line x1="8" x2="3" y1="12" y2="12"></line>
+              <line x1="21" x2="16" y1="20" y2="20"></line>
+              <line x1="12" x2="3" y1="20" y2="20"></line>
+              <line x1="14" x2="14" y1="2" y2="6"></line>
+              <line x1="8" x2="8" y1="10" y2="14"></line>
+              <line x1="16" x2="16" y1="18" y2="22"></line>
+            </svg>
+            筛选
+          </button>
+        </div>
+
+        <button
+          class="author-entry"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="author-profile-dialog"
+          data-author-display-name="__PORTFOLIO_AUTHOR_DISPLAY_NAME__"
+        >
+          <img
+            src="/__PORTFOLIO_AUTHOR_AVATAR__"
+            alt=""
+            width="42"
+            height="42"
+          >
+          <span class="author-entry-copy">
+            <strong>__PORTFOLIO_AUTHOR_ACCOUNT__</strong>
+            <small>__PORTFOLIO_AUTHOR_ROLE__</small>
+          </span>
+          <svg
+            class="icon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+        </button>
+
+        <div id="portfolio-initial-rail-content" class="rail-content">
+          <form class="rail-filters" action="#" method="get">
+            <div class="rail-field rail-search-field">
+              <div class="rail-search-heading">
+                <label for="portfolio-initial-project-search"
+                  >__PORTFOLIO_RAIL_SEARCH_LABEL__</label
+                >
+                <span class="result-summary" role="status" aria-live="polite" aria-atomic="true"
+                  >__PORTFOLIO_RAIL_RESULT_SUMMARY__</span
+                >
+              </div>
+              <span class="rail-input-shell">
+                <svg
+                  class="icon"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input
+                  id="portfolio-initial-project-search"
+                  name="search"
+                  type="search"
+                  placeholder="__PORTFOLIO_RAIL_SEARCH_PLACEHOLDER__"
+                  autocomplete="off"
+                >
+              </span>
+            </div>
+
+            <label class="rail-field">
+              <span>__PORTFOLIO_RAIL_BUSINESS_LABEL__</span>
+              <span class="rail-select-shell">
+                <select name="businessType">
+                  __PORTFOLIO_RAIL_BUSINESS_OPTIONS__
+                </select>
+                <span class="rail-select-arrow" aria-hidden="true">
+                  <svg
+                    class="icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </span>
+              </span>
+            </label>
+
+            <label class="rail-field">
+              <span>__PORTFOLIO_RAIL_FRAMEWORK_LABEL__</span>
+              <span class="rail-select-shell">
+                <select name="framework">
+                  __PORTFOLIO_RAIL_FRAMEWORK_OPTIONS__
+                </select>
+                <span class="rail-select-arrow" aria-hidden="true">
+                  <svg
+                    class="icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </span>
+              </span>
+            </label>
+
+            <fieldset class="side-filter-field">
+              <legend>__PORTFOLIO_RAIL_PREVIEW_SIDE_LABEL__</legend>
+              <div class="side-filter" role="group" aria-label="按预览端筛选">
+                <span class="side-filter-indicator" aria-hidden="true"></span>
+                __PORTFOLIO_RAIL_SIDE_OPTIONS__
+              </div>
+            </fieldset>
+
+            <button class="rail-clear-button" type="button" disabled>
+              <svg
+                class="icon"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              __PORTFOLIO_RAIL_CLEAR_LABEL__
+            </button>
+          </form>
+
+          <div class="rail-note">
+            <strong>__PORTFOLIO_RAIL_NOTE_TITLE__</strong>
+            <p>__PORTFOLIO_RAIL_NOTE__</p>
+          </div>
+        </div>
+      </aside>
+
+      <section
+        id="portfolio-load-screen"
+        class="portfolio-load-screen"
+        data-stage="resources"
+        data-phase="pending"
+        data-show-after="150"
+        data-slow-after="6000"
+        data-recovery-after="12000"
+        aria-hidden="true"
+        inert
+      >
+        <div class="load-main-inner">
+          <h1 id="portfolio-load-title" class="load-title" aria-hidden="true">作品索引</h1>
+          <div class="load-title-rule" aria-hidden="true">
+            <span class="load-title-ticks"></span>
+            <span></span>
+          </div>
+
+          <p
+            id="portfolio-load-status"
+            class="load-status"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></p>
+
+          <div class="load-index" aria-hidden="true">
+            <span class="load-signal"><span class="load-signal-segment"></span></span>
+            <ol class="load-stages">
+              <li class="load-stage" data-load-stage="resources">
+                <span>载入界面资源</span>
+                <span class="load-stage-ticks"></span>
+              </li>
+              <li class="load-stage" data-load-stage="catalog">
+                <span>恢复作品索引</span>
+                <span class="load-stage-ticks"></span>
+              </li>
+              <li class="load-stage" data-load-stage="ready">
+                <span>准备就绪</span>
+                <span class="load-stage-ticks"></span>
+              </li>
+            </ol>
+          </div>
+
+          <button id="portfolio-load-reload" class="load-recovery" type="button" hidden>
+            重新加载
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <script id="portfolio-initial-catalog-data" type="application/json">
+      __PORTFOLIO_INITIAL_CATALOG_DATA__
+    </script>
+
+    <script>
+      ;(() => {
+        const shell = document.getElementById('portfolio-initial-shell')
+        const rail = document.getElementById('portfolio-initial-rail')
+        const loader = document.getElementById('portfolio-load-screen')
+        const app = document.getElementById('app')
+        const status = document.getElementById('portfolio-load-status')
+        const reload = document.getElementById('portfolio-load-reload')
+        const catalogDataNode = document.getElementById('portfolio-initial-catalog-data')
+
+        if (!shell || !rail || !loader || !app || !status || !reload) {
+          document.documentElement.removeAttribute('data-portfolio-booting')
+          document.documentElement.removeAttribute('data-portfolio-initial-load')
+          app?.removeAttribute('inert')
+          app?.removeAttribute('aria-hidden')
+          app?.removeAttribute('aria-busy')
+          shell?.remove()
+          return
+        }
+
+        const stageIndex = { resources: 0, catalog: 1, ready: 2 }
+        const stageMessages = {
+          resources: '载入界面资源',
+          catalog: '恢复作品索引',
+          ready: '准备就绪',
+        }
+        const readDelay = (name, fallback) => {
+          const value = Number(loader.dataset[name])
+          return Number.isFinite(value) && value >= 0 ? value : fallback
+        }
+        const showAfter = readDelay('showAfter', 150)
+        const slowAfter = readDelay('slowAfter', 6000)
+        const recoveryAfter = readDelay('recoveryAfter', 12000)
+        const timers = new Set()
+        const revealCallbacks = []
+        const focusCallbacks = []
+
+        let currentStage = 'resources'
+        let phase = 'pending'
+        let shown = false
+        let slow = false
+        let recovery = false
+        let ended = false
+        let shellReleased = false
+        let railTaken = false
+        let activeAnimation
+        let resolveFinished
+        let resizeObserver
+        const finished = new Promise((resolve) => {
+          resolveFinished = resolve
+        })
+
+        function readCatalogData() {
+          try {
+            const parsed = JSON.parse(catalogDataNode?.textContent || '[]')
+            return Array.isArray(parsed) ? parsed : []
+          } catch {
+            return []
+          }
+        }
+
+        function isValidStoredCatalog(snapshot) {
+          if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+            return false
+          }
+          const previewSides = new Set(['', 'front', 'admin', 'both'])
+          const viewport = snapshot.sourceViewport
+          const validViewport =
+            viewport &&
+            typeof viewport === 'object' &&
+            ((viewport.width === 0 && viewport.height === 0) ||
+              (Number.isFinite(viewport.width) &&
+                viewport.width > 0 &&
+                Number.isFinite(viewport.height) &&
+                viewport.height > 0))
+          return (
+            snapshot.version === 1 &&
+            typeof snapshot.search === 'string' &&
+            typeof snapshot.businessType === 'string' &&
+            typeof snapshot.framework === 'string' &&
+            previewSides.has(snapshot.previewSide) &&
+            Number.isFinite(snapshot.scrollY) &&
+            snapshot.scrollY >= 0 &&
+            typeof snapshot.hasEnteredCatalog === 'boolean' &&
+            typeof snapshot.sourceSlug === 'string' &&
+            (!snapshot.sourceSlug || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(snapshot.sourceSlug)) &&
+            validViewport
+          )
+        }
+
+        function syncStoredCatalog() {
+          const projects = readCatalogData()
+          const stored = window.history?.state?.portfolioCatalog
+          if (!projects.length || !isValidStoredCatalog(stored)) {
+            return
+          }
+
+          const searchInput = rail.querySelector('input[type="search"]')
+          const selects = rail.querySelectorAll('.rail-select-shell select')
+          const businessSelect = selects[0]
+          const frameworkSelect = selects[1]
+          const search = typeof stored.search === 'string' ? stored.search : ''
+          const businessType = typeof stored.businessType === 'string' ? stored.businessType : ''
+          const framework = typeof stored.framework === 'string' ? stored.framework : ''
+          const previewSide = ['', 'front', 'admin', 'both'].includes(stored.previewSide)
+            ? stored.previewSide
+            : ''
+
+          if (searchInput) {
+            searchInput.value = search
+          }
+          if (businessSelect) {
+            businessSelect.value = businessType
+          }
+          if (frameworkSelect) {
+            frameworkSelect.value = framework
+          }
+
+          const sideOptions = [...rail.querySelectorAll('[data-side-option]')]
+          sideOptions.forEach((option) => {
+            option.setAttribute('aria-pressed', String(option.dataset.sideOption === previewSide))
+          })
+          const sideIndex = Math.max(
+            0,
+            sideOptions.findIndex((option) => option.dataset.sideOption === previewSide),
+          )
+          rail.querySelector('.side-filter')?.style.setProperty('--side-index', String(sideIndex))
+
+          const needle = search.trim().toLocaleLowerCase('zh-CN')
+          const filtered = projects.filter((project) => {
+            const matchesSearch =
+              !needle || String(project.title).toLocaleLowerCase('zh-CN').includes(needle)
+            const matchesBusiness =
+              !businessType || project.businessTypes?.includes(businessType)
+            const matchesFramework =
+              !framework || project.frameworks?.includes(framework)
+            const sideAvailability = project.sideAvailability ?? {}
+            const matchesSide =
+              !previewSide ||
+              (previewSide === 'both'
+                ? sideAvailability.front && sideAvailability.admin
+                : Boolean(sideAvailability[previewSide]))
+            return matchesSearch && matchesBusiness && matchesFramework && matchesSide
+          })
+          const hasFilters = Boolean(search || businessType || framework || previewSide)
+          const summary = rail.querySelector('.result-summary')
+          if (summary) {
+            summary.textContent = hasFilters
+              ? `显示 ${filtered.length} 个项目`
+              : `共 ${projects.length} 个项目`
+          }
+          const clear = rail.querySelector('.rail-clear-button')
+          if (clear) {
+            clear.disabled = !hasFilters
+          }
+        }
+
+        function syncRailHeight() {
+          if (!rail.isConnected) {
+            return
+          }
+          const height = Math.ceil(rail.getBoundingClientRect().height)
+          shell.style.setProperty('--portfolio-initial-rail-height', `${height}px`)
+        }
+
+        function scheduleAt(milliseconds, callback) {
+          const remaining = Math.max(0, milliseconds - performance.now())
+          if (remaining === 0) {
+            callback()
+            return
+          }
+          const timer = window.setTimeout(() => {
+            timers.delete(timer)
+            callback()
+          }, remaining)
+          timers.add(timer)
+        }
+
+        function statusMessage() {
+          if (recovery) {
+            return '加载时间较长，可重新加载。'
+          }
+          if (slow) {
+            return '网络较慢，仍在准备页面。'
+          }
+          return stageMessages[currentStage]
+        }
+
+        function syncStatus() {
+          if (!shown || ended) {
+            return
+          }
+          status.textContent = statusMessage()
+        }
+
+        function show() {
+          if (shown || ended) {
+            return
+          }
+          shown = true
+          phase = 'shown'
+          loader.dataset.phase = phase
+          loader.removeAttribute('aria-hidden')
+          loader.removeAttribute('inert')
+          status.textContent = statusMessage()
+          loader.classList.add('is-visible')
+        }
+
+        function markSlow() {
+          if (ended) {
+            return
+          }
+          slow = true
+          show()
+          loader.classList.add('is-slow')
+          syncStatus()
+        }
+
+        function markRecovery() {
+          if (ended) {
+            return
+          }
+          recovery = true
+          show()
+          loader.classList.add('is-recovery')
+          reload.hidden = false
+          syncStatus()
+        }
+
+        function setStage(nextStage) {
+          if (ended || !(nextStage in stageIndex)) {
+            return
+          }
+          if (stageIndex[nextStage] <= stageIndex[currentStage]) {
+            return
+          }
+          currentStage = nextStage
+          loader.dataset.stage = currentStage
+          syncStatus()
+        }
+
+        function runFocusCallbacks() {
+          const callbacks = focusCallbacks.splice(0)
+          for (const callback of callbacks) {
+            try {
+              callback()
+            } catch {
+              // A focus enhancement must not keep the destination covered.
+            }
+          }
+          if (loader.contains(document.activeElement)) {
+            const fallbackSelectors = [
+              'main h1[tabindex]',
+              '.project-card-link',
+              'main [data-initial-focus]',
+              'main a[href]',
+              'main button:not([disabled])',
+              'main input:not([disabled])',
+              'main select:not([disabled])',
+            ]
+            let fallback
+            for (const selector of fallbackSelectors) {
+              fallback = document.querySelector(selector)
+              if (fallback) {
+                break
+              }
+            }
+            fallback?.focus?.({ preventScroll: true })
+          }
+        }
+
+        function takeRailAndRevealShell() {
+          if (shellReleased) {
+            return
+          }
+          shellReleased = true
+          railTaken = true
+          syncRailHeight()
+          shell.dataset.railTaken = 'true'
+          shell.dataset.phase = 'revealing'
+          loader.dataset.phase = 'revealing'
+          rail.remove()
+          document.documentElement.removeAttribute('data-portfolio-booting')
+          document.documentElement.dataset.portfolioInitialLoad = 'revealing'
+          app.removeAttribute('inert')
+          app.removeAttribute('aria-hidden')
+          app.removeAttribute('aria-busy')
+          runFocusCallbacks()
+        }
+
+        function clearTimers() {
+          for (const timer of timers) {
+            window.clearTimeout(timer)
+          }
+          timers.clear()
+        }
+
+        function clearObservers() {
+          resizeObserver?.disconnect()
+          window.removeEventListener('resize', syncRailHeight)
+        }
+
+        function finalize() {
+          if (ended) {
+            return
+          }
+          ended = true
+          phase = 'done'
+          clearTimers()
+          clearObservers()
+          if (activeAnimation) {
+            try {
+              activeAnimation.cancel()
+            } catch {
+              // The animation may already have finished.
+            }
+          }
+          reload.removeEventListener('click', onReloadClick)
+          shell.remove()
+          document.documentElement.removeAttribute('data-portfolio-booting')
+          document.documentElement.removeAttribute('data-portfolio-initial-load')
+          app.removeAttribute('inert')
+          app.removeAttribute('aria-hidden')
+          app.removeAttribute('aria-busy')
+          if (window.__VCW_INITIAL_LOAD__ === controller) {
+            delete window.__VCW_INITIAL_LOAD__
+          }
+          resolveFinished()
+        }
+
+        function startExit(mode) {
+          if (ended) {
+            return
+          }
+          if (mode === 'direct' || typeof loader.animate !== 'function') {
+            finalize()
+            return
+          }
+
+          const reduced = mode === 'loader-reduced'
+          if (!reduced) {
+            loader.style.transition = 'none'
+            loader.style.opacity = '1'
+          }
+          const frames = reduced
+            ? [{ opacity: getComputedStyle(loader).opacity }, { opacity: 0 }]
+            : [
+                { clipPath: 'inset(0 0 0 0)' },
+                { clipPath: 'inset(0 0 0 100%)' },
+              ]
+          activeAnimation = loader.animate(frames, {
+            duration: reduced ? 140 : 220,
+            easing: reduced ? 'linear' : 'cubic-bezier(0.4, 0, 1, 1)',
+            fill: 'forwards',
+          })
+          activeAnimation.finished.then(finalize, finalize)
+        }
+
+        function revealReadyState() {
+          if (ended || phase === 'revealing') {
+            return finished
+          }
+          clearTimers()
+          phase = 'revealing'
+          setStage('ready')
+          loader.dataset.phase = phase
+          syncStatus()
+          const reduced =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          const mode = !shown ? 'direct' : reduced ? 'loader-reduced' : 'loader-motion'
+          const activations = revealCallbacks.splice(0).map((callback) => {
+            try {
+              return Promise.resolve(callback(mode))
+            } catch (error) {
+              return Promise.reject(error)
+            }
+          })
+          Promise.allSettled(activations).then(() => {
+            if (ended) {
+              return
+            }
+            takeRailAndRevealShell()
+            startExit(mode)
+          })
+          return finished
+        }
+
+        function onReloadClick() {
+          window.location.reload()
+        }
+
+        syncStoredCatalog()
+        syncRailHeight()
+        if (typeof ResizeObserver === 'function') {
+          resizeObserver = new ResizeObserver(syncRailHeight)
+          resizeObserver.observe(rail)
+        } else {
+          window.addEventListener('resize', syncRailHeight)
+        }
+        reload.addEventListener('click', onReloadClick)
+
+        const controller = Object.freeze({
+          version: 1,
+          stage(nextStage) {
+            setStage(nextStage)
+          },
+          ready(details = {}) {
+            if (details?.destination) {
+              shell.dataset.destination = String(details.destination)
+              loader.dataset.destination = String(details.destination)
+            }
+            return revealReadyState()
+          },
+          isActive() {
+            return !ended
+          },
+          deferReveal(callback) {
+            if (ended || typeof callback !== 'function') {
+              return false
+            }
+            revealCallbacks.push(callback)
+            return true
+          },
+          deferFocus(callback) {
+            if (ended || shellReleased || typeof callback !== 'function') {
+              return false
+            }
+            focusCallbacks.push(callback)
+            return true
+          },
+          snapshot() {
+            return {
+              phase,
+              stage: currentStage,
+              shown,
+              slow,
+              recovery,
+              ended,
+              shellReleased,
+              railTaken,
+            }
+          },
+        })
+
+        Object.defineProperty(window, '__VCW_INITIAL_LOAD__', {
+          configurable: true,
+          value: controller,
+        })
+
+        scheduleAt(showAfter, show)
+        scheduleAt(slowAfter, markSlow)
+        scheduleAt(recoveryAfter, markRecovery)
+      })()
+    </script>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

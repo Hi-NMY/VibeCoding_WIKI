@@ -73,6 +73,32 @@ beforeEach(() => {
 })
 
 describe('portfolio catalog', () => {
+  it('reports catalog restoration only when a saved history snapshot was read', () => {
+    const snapshot = {
+      version: 1,
+      search: '宠物',
+      businessType: '',
+      framework: '',
+      previewSide: '',
+      scrollY: 0,
+      sourceSlug: '',
+      sourceViewport: { width: 0, height: 0 },
+      hasEnteredCatalog: true,
+    }
+    window.history.replaceState({ portfolioCatalog: snapshot }, '', window.location.href)
+    const stage = vi.fn()
+    window.__VCW_INITIAL_LOAD__ = { version: 1, stage, ready: vi.fn() }
+
+    const { wrapper } = mountCatalog()
+
+    expect(stage).toHaveBeenCalledOnce()
+    expect(stage).toHaveBeenCalledWith('catalog')
+    expect(wrapper.find('input[type="search"]').element.value).toBe('宠物')
+    wrapper.unmount()
+    delete window.__VCW_INITIAL_LOAD__
+    resetCatalogMemory()
+  })
+
   it('claims the entrance once per document at first committed presentation', async () => {
     const first = mountCatalog()
     expect(first.wrapper.find('.catalog-shell').classes()).toContain('is-first-entry')
@@ -88,6 +114,54 @@ describe('portfolio catalog', () => {
     const second = mountCatalog()
     expect(second.wrapper.find('.catalog-shell').classes()).not.toContain('is-first-entry')
     expect(second.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+  })
+
+  it('holds the first catalog entrance until the initial-load reveal starts', async () => {
+    let reveal
+    window.__VCW_INITIAL_LOAD__ = {
+      version: 1,
+      ready: vi.fn(),
+      stage: vi.fn(),
+      deferReveal(callback) {
+        reveal = callback
+        return true
+      },
+    }
+
+    const first = mountCatalog()
+    expect(first.wrapper.find('.catalog-shell').classes()).not.toContain('is-first-entry')
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+
+    await reveal('loader-motion')
+    expect(first.wrapper.find('.catalog-shell').classes()).toContain('is-first-entry')
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(7)
+    first.wrapper.unmount()
+
+    const second = mountCatalog()
+    expect(second.wrapper.find('.catalog-shell').classes()).not.toContain('is-first-entry')
+    expect(second.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+    delete window.__VCW_INITIAL_LOAD__
+  })
+
+  it('uses the load-screen fade instead of a second reduced-motion catalog fade', async () => {
+    let reveal
+    window.__VCW_INITIAL_LOAD__ = {
+      version: 1,
+      ready: vi.fn(),
+      stage: vi.fn(),
+      deferReveal(callback) {
+        reveal = callback
+        return true
+      },
+    }
+    const { wrapper } = mountCatalog()
+
+    await reveal('loader-reduced')
+
+    expect(wrapper.find('.catalog-shell').classes()).not.toContain('is-first-entry')
+    expect(wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(0)
+    wrapper.unmount()
+    delete window.__VCW_INITIAL_LOAD__
   })
 
   it('renders seven confirmed projects with the concise Signal Desk copy', () => {
@@ -413,7 +487,8 @@ describe('Signal Desk visual contract', () => {
     expect(backKeyframes).toContain('var(--portfolio-mask-x) var(--portfolio-mask-y)')
     expect(backKeyframes).toContain('opacity: 0')
     expect(portfolioStyles).not.toMatch(/\.project-visual-host/)
-    expect(cssBlock('.is-first-entry .control-rail')).not.toMatch(/scale\(/)
+    expect(portfolioStyles).not.toContain('.is-first-entry .control-rail')
+    expect(portfolioStyles).not.toContain('@keyframes rail-enter')
     const sampleEnter = portfolioStyles.match(/@keyframes sample-enter\s*\{([\s\S]*?)\n\}/)?.[1]
     expect(sampleEnter).toContain('opacity: 0.74')
     expect(sampleEnter).toContain('transform: translateY(8px)')
