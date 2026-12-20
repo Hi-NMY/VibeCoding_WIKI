@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { readPortfolioEntry } from '@/data/portfolioNavigation'
+
 export const constantRoutes = [
   {
     path: '/',
@@ -50,6 +52,10 @@ export function createPortfolioRouter(history = createWebHistory()) {
     scrollBehavior(to) {
       if (to.name === 'projects') {
         return false
+      }
+      const entry = readPortfolioEntry(globalThis.history?.state, to)
+      if (entry) {
+        return { left: 0, top: entry.scrollY, behavior: 'auto' }
       }
       return { left: 0, top: 0 }
     },

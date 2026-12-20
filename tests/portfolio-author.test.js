@@ -7,6 +7,8 @@ import { nextTick } from 'vue'
 import AuthorProfilePanel from '../apps/portfolio/src/components/AuthorProfilePanel.vue'
 import {
   AUTHOR_PENDING_LABEL,
+  getAuthorAvatarAlt,
+  getAuthorContactRows,
   getAuthorDisplayName,
   getAuthorFieldRows,
   portfolioAuthor,
@@ -42,16 +44,21 @@ describe('portfolio author data', () => {
     expect(portfolioAuthor.avatar).toBe('/assets/images/author/hi-nmy-github-avatar.png')
   })
 
-  it('contains only the verified public account, avatar, URL, and explicit pending fields', () => {
+  it('contains the verified avatar, confirmed public contacts, and explicit pending fields', () => {
     expect(portfolioAuthor.account).toBe('Hi-NMY')
-    expect(portfolioAuthor.githubUrl).toBe('https://github.com/Hi-NMY')
+    expect(portfolioAuthor.githubUrl).toBeUndefined()
     expect(portfolioAuthor.avatar).toContain('hi-nmy-github-avatar')
     expect(portfolioAuthor.role).toBe('项目作者 / 独立开发')
     expect(portfolioAuthor.focusAreas).toBeUndefined()
     expect(getAuthorDisplayName()).toBe('Hi-NMY')
+    expect(getAuthorAvatarAlt()).toBe('Hi-NMY 的头像')
+    expect(getAuthorContactRows()).toEqual([
+      { type: 'wechat', label: '微信', value: 'niuniubumadaima' },
+      { type: 'xiaohongshu', label: '小红书', value: '牛牛VibeCoding' },
+    ])
 
     const fields = getAuthorFieldRows()
-    expect(fields).toHaveLength(4)
+    expect(fields).toHaveLength(3)
     expect(fields.every((field) => field.pending)).toBe(true)
     expect(fields.every((field) => field.value === AUTHOR_PENDING_LABEL)).toBe(true)
   })
@@ -62,7 +69,6 @@ describe('portfolio author data', () => {
       displayName: '配置名称',
       introduction: '一段已经确认的简介',
       location: '',
-      contact: '',
     }
     expect(getAuthorDisplayName(configuredAuthor)).toBe('配置名称')
 
@@ -78,10 +84,7 @@ describe('portfolio author data', () => {
       value: AUTHOR_PENDING_LABEL,
       pending: true,
     })
-    expect(values.contact).toMatchObject({
-      value: AUTHOR_PENDING_LABEL,
-      pending: true,
-    })
+    expect(values.contact).toBeUndefined()
   })
 })
 
@@ -99,7 +102,7 @@ describe('author profile panel', () => {
     expect(source).toContain('author-scrim')
   })
 
-  it('exposes an accessible dialog without focus areas and keeps verified pending facts', async () => {
+  it('exposes confirmed contacts without GitHub, focus areas, or invented facts', async () => {
     wrapper = mount(AuthorProfilePanel, {
       props: { open: false, author: portfolioAuthor },
       attachTo: document.body,
@@ -123,13 +126,19 @@ describe('author profile panel', () => {
     expect(dialog.element.style.getPropertyValue('--author-dialog-left')).toBe('320px')
     expect(wrapper.find('.author-scrim').attributes('tabindex')).toBe('-1')
     expect(wrapper.find('.author-scrim').attributes('aria-hidden')).toBe('true')
-    expect(wrapper.find('.author-avatar').attributes('alt')).toBe('Hi-NMY 的 GitHub 头像')
-    expect(wrapper.find('.author-github-link').attributes('href')).toBe('https://github.com/Hi-NMY')
+    expect(wrapper.find('.author-avatar').attributes('alt')).toBe('Hi-NMY 的头像')
+    expect(wrapper.findAll('.author-contact-row')).toHaveLength(2)
+    expect(wrapper.find('[data-contact-type="wechat"]').text()).toContain('微信')
+    expect(wrapper.find('[data-contact-type="wechat"]').text()).toContain('niuniubumadaima')
+    expect(wrapper.find('[data-contact-type="xiaohongshu"]').text()).toContain('小红书')
+    expect(wrapper.find('[data-contact-type="xiaohongshu"]').text()).toContain('牛牛VibeCoding')
+    expect(wrapper.text().toLowerCase()).not.toContain('github')
+    expect(wrapper.find('a.author-github-link').exists()).toBe(false)
     expect(wrapper.text()).toContain('项目作者 / 独立开发')
     expect(wrapper.text()).not.toContain('关注方向')
     expect(wrapper.text()).not.toContain('多商家电商')
     expect(wrapper.find('.author-focus-list').exists()).toBe(false)
-    expect(wrapper.findAll('.author-fact-row dd.is-pending')).toHaveLength(4)
+    expect(wrapper.findAll('.author-fact-row dd.is-pending')).toHaveLength(3)
     expect(wrapper.text()).toContain('标签不是个人事实')
     expect(document.activeElement).toBe(wrapper.find('.author-panel-close').element)
     expect(document.body.style.overflow).toBe('hidden')
@@ -147,16 +156,15 @@ describe('author profile panel', () => {
     await nextTick()
 
     const closeButton = wrapper.find('.author-panel-close').element
-    const githubLink = wrapper.find('.author-github-link').element
     const panel = wrapper.find('.author-panel')
 
-    githubLink.focus()
+    closeButton.focus()
     await panel.trigger('keydown', { key: 'Tab' })
     expect(document.activeElement).toBe(closeButton)
 
     closeButton.focus()
     await panel.trigger('keydown', { key: 'Tab', shiftKey: true })
-    expect(document.activeElement).toBe(githubLink)
+    expect(document.activeElement).toBe(closeButton)
 
     await panel.trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('close')).toHaveLength(1)

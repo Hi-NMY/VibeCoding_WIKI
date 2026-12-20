@@ -4,7 +4,17 @@
   "role": "项目作者 / 独立开发",
   "introduction": "",
   "location": "",
-  "contact": "",
   "avatar": "/assets/images/author/hi-nmy-github-avatar.png",
-  "githubUrl": "https://github.com/Hi-NMY"
+  "contacts": [
+    {
+      "type": "wechat",
+      "label": "微信",
+      "value": "niuniubumadaima"
+    },
+    {
+      "type": "xiaohongshu",
+      "label": "小红书",
+      "value": "牛牛VibeCoding"
+    }
+  ]
 }

@@ -4,6 +4,7 @@ const decodedProjectImages = new Set()
 const projectImagePreparation = new Map()
 const projectMaskAnchors = new Map()
 let activeMaskToken = 0
+let activeMaskTransition = null
 
 export function prefersReducedMotion() {
   return Boolean(
@@ -145,12 +146,9 @@ export function readProjectMaskAnchor(
 }
 
 export function resetProjectMaskNavigationForTests() {
-  activeMaskToken += 1
+  cancelProjectMaskNavigation()
   projectMaskAnchors.clear()
   resetProjectImagePreparation()
-  if (typeof document !== 'undefined') {
-    clearMaskData(document.documentElement)
-  }
 }
 
 function clearMaskData(root) {
@@ -169,6 +167,20 @@ function applyMaskData(root, rect, direction) {
   root.style.setProperty('--portfolio-mask-height', `${rect.height}px`)
 }
 
+export function cancelProjectMaskNavigation() {
+  activeMaskToken += 1
+  const transition = activeMaskTransition
+  activeMaskTransition = null
+  try {
+    transition?.skipTransition?.()
+  } catch {
+    // The transition may already be finished or unsupported by the browser.
+  }
+  if (typeof document !== 'undefined' && document.documentElement) {
+    clearMaskData(document.documentElement)
+  }
+}
+
 export async function navigateWithProjectMask({
   navigate,
   slug,
@@ -176,6 +188,7 @@ export async function navigateWithProjectMask({
   sourceElement,
   sourceRect,
 }) {
+  cancelProjectMaskNavigation()
   if (typeof document === 'undefined' || typeof navigate !== 'function') {
     return navigate?.()
   }
@@ -208,6 +221,7 @@ export async function navigateWithProjectMask({
       await navigate()
       await nextTick()
     })
+    activeMaskTransition = transition
   } catch {
     if (token === activeMaskToken) {
       clearMaskData(root)
@@ -219,6 +233,7 @@ export async function navigateWithProjectMask({
     .catch(() => {})
     .finally(() => {
       if (token === activeMaskToken) {
+        activeMaskTransition = null
         clearMaskData(root)
       }
     })

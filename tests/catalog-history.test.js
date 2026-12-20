@@ -8,14 +8,27 @@ import {
   rememberCatalogState,
   resetCatalogMemory,
 } from '../apps/portfolio/src/data/catalogMemory.js'
+import {
+  PORTFOLIO_ENTRY_KEY,
+  PORTFOLIO_ENTRY_VERSION,
+  createCatalogSnapshot,
+  createPortfolioNavigationLedger,
+  createPortfolioEntry,
+  isValidFocusToken,
+  isValidPortfolioEntry,
+  readPortfolioEntry,
+  updatePortfolioEntry,
+  writePortfolioEntry,
+} from '../apps/portfolio/src/data/portfolioNavigation.js'
 
-function createEntry(initialState = {}) {
+function createHistory(initialState = {}) {
   let state = initialState
   return {
     history: {
       get state() {
         return state
       },
+      location: { href: 'https://portfolio.test/projects' },
       replaceState(next) {
         state = structuredClone(next)
       },
@@ -26,10 +39,19 @@ function createEntry(initialState = {}) {
   }
 }
 
+function createEntry(route = { name: 'projects' }, patch = {}) {
+  return createPortfolioEntry({
+    route,
+    documentId: 'document-one',
+    entryId: 'entry-one',
+    ...patch,
+  })
+}
+
 describe('catalog history snapshots', () => {
   it('keeps independent filter, scroll and source data on each catalog entry', () => {
-    const older = createEntry({ back: '/projects?page=1', current: '/projects', position: 1 })
-    const newer = createEntry({ back: '/projects?page=2', current: '/projects', position: 2 })
+    const older = createHistory({ back: '/projects?page=1', current: '/projects', position: 1 })
+    const newer = createHistory({ back: '/projects?page=2', current: '/projects', position: 2 })
 
     rememberCatalogState(
       {
@@ -56,6 +78,7 @@ describe('catalog history snapshots', () => {
     )
 
     expect(readCatalogMemory(older.history)).toMatchObject({
+      version: CATALOG_SNAPSHOT_VERSION,
       search: '宠物',
       businessType: '宠物零售',
       framework: 'Vue 3',
@@ -77,8 +100,8 @@ describe('catalog history snapshots', () => {
     })
   })
 
-  it('restores a forward entry after another history object changes', () => {
-    const forward = createEntry()
+  it('uses only the entry attached to the requested history object', () => {
+    const forward = createHistory()
     rememberCatalogState(
       {
         previewSide: 'admin',
@@ -87,7 +110,7 @@ describe('catalog history snapshots', () => {
       },
       forward.history,
     )
-    const unrelated = createEntry()
+    const unrelated = createHistory()
     rememberCatalogState({ previewSide: 'front', scrollY: 10 }, unrelated.history)
 
     expect(readCatalogMemory(forward.history)).toMatchObject({
@@ -95,26 +118,253 @@ describe('catalog history snapshots', () => {
       scrollY: 640,
       sourceSlug: 'sports-marketplace-community',
     })
+    expect(readCatalogMemory(createHistory().history)).toMatchObject({
+      search: '',
+      previewSide: '',
+      scrollY: 0,
+      sourceSlug: '',
+    })
   })
 
   it.each([
     null,
-    { version: 99 },
+    { version: 1 },
     { version: CATALOG_SNAPSHOT_VERSION, scrollY: -1 },
     { version: CATALOG_SNAPSHOT_VERSION, previewSide: 'unknown' },
     { version: CATALOG_SNAPSHOT_VERSION, sourceSlug: 'Bad Slug!' },
     { version: CATALOG_SNAPSHOT_VERSION, sourceViewport: { width: 0, height: 844 } },
   ])('ignores a malformed or older snapshot instead of partially restoring it', (snapshot) => {
     expect(isValidCatalogSnapshot(snapshot)).toBe(false)
-    expect(readCatalogSnapshot({ portfolioCatalog: snapshot })).toBeNull()
+    expect(
+      readCatalogSnapshot({
+        [PORTFOLIO_ENTRY_KEY]: { catalog: snapshot },
+      }),
+    ).toBeNull()
   })
 
-  it('keeps unrelated history state and reset removes only the catalog snapshot', () => {
-    const entry = createEntry({ routerState: { current: '/projects' } })
+  it('keeps unrelated history state and reset removes only the catalog entry', () => {
+    const entry = createHistory({ routerState: { current: '/projects' } })
     rememberCatalogState({ search: '宠物', scrollY: 300 }, entry.history)
     expect(entry.history.state.routerState).toEqual({ current: '/projects' })
 
     resetCatalogMemory(entry.history)
     expect(readCatalogSnapshot(entry.history.state)).toBeNull()
+    expect(entry.history.state.routerState).toEqual({ current: '/projects' })
   })
 })
+
+describe('portfolio navigation entry records', () => {
+  it('creates a strict versioned record and preserves unrelated router fields', () => {
+    const entry = createEntry(
+      { name: 'preview', params: { slug: 'pet-toy-store', side: 'admin' } },
+      { scrollY: 880, focus: { type: 'detail-return' } },
+    )
+    const history = createHistory({
+      routerState: { current: '/preview/pet-toy-store/admin', position: 4 },
+    })
+
+    expect(entry).toMatchObject({
+      version: PORTFOLIO_ENTRY_VERSION,
+      entryId: 'entry-one',
+      documentId: 'document-one',
+      route: { name: 'preview', slug: 'pet-toy-store', side: 'admin' },
+      scrollY: 880,
+      focus: { type: 'detail-return' },
+      catalog: null,
+    })
+    expect(writePortfolioEntry(history.history, entry)).toBe(true)
+    expect(history.history.state.routerState).toEqual(entryRouterState())
+    expect(history.history.state[PORTFOLIO_ENTRY_KEY]).toEqual(entry)
+  })
+
+  it.each([
+    ['version', (entry) => ({ ...entry, version: 1 })],
+    ['route', (entry) => ({ ...entry, route: { name: 'project', slug: 'Bad Slug!' } })],
+    ['focus', (entry) => ({ ...entry, focus: { type: 'catalog-project', slug: 'Bad Slug!' } })],
+    [
+      'predecessor',
+      (entry) => ({ ...entry, predecessor: { entryId: '', route: { name: 'projects' } } }),
+    ],
+    [
+      'catalog',
+      (entry) => ({
+        ...entry,
+        catalog: { ...createCatalogSnapshot(), previewSide: 'unknown' },
+      }),
+    ],
+  ])('rejects a record with invalid %s instead of partially applying it', (_field, mutate) => {
+    const entry = createEntry()
+    expect(isValidPortfolioEntry(mutate(entry))).toBe(false)
+    expect(readPortfolioEntry({ [PORTFOLIO_ENTRY_KEY]: mutate(entry) })).toBeNull()
+  })
+
+  it('ignores legacy portfolioCatalog state and invalid fields during creation', () => {
+    const legacy = {
+      portfolioCatalog: {
+        version: 1,
+        search: '宠物',
+        scrollY: 120,
+      },
+    }
+    expect(readPortfolioEntry(legacy)).toBeNull()
+    expect(readCatalogSnapshot(legacy)).toBeNull()
+
+    const entry = createEntry(
+      { name: 'projects' },
+      {
+        focus: { type: 'catalog-project', slug: 'Bad Slug!' },
+        predecessor: { entryId: '', route: { name: 'projects' } },
+        catalog: { version: 1 },
+      },
+    )
+    expect(entry.focus).toBeNull()
+    expect(entry.predecessor).toBeNull()
+    expect(entry.catalog).toMatchObject({
+      version: CATALOG_SNAPSHOT_VERSION,
+      search: '',
+      scrollY: 0,
+    })
+  })
+
+  it('validates focus tokens and rejects unknown route identities', () => {
+    expect(isValidFocusToken({ type: 'catalog-project', slug: 'pet-toy-store' })).toBe(true)
+    expect(isValidFocusToken({ type: 'detail-preview', side: 'front' })).toBe(true)
+    expect(isValidFocusToken({ type: 'detail-preview', side: 'unknown' })).toBe(false)
+    expect(createPortfolioEntry({ route: { name: 'unknown' } })).toBeNull()
+  })
+
+  it('clamps scroll updates and rejects malformed update fields without losing valid ones', () => {
+    const entry = createEntry({ name: 'projects' })
+    const updated = updatePortfolioEntry(entry, {
+      scrollY: 999_999_999,
+      focus: { type: 'catalog-project', slug: 'pet-toy-store' },
+      catalog: { search: '宠物', previewSide: 'unknown' },
+    })
+
+    expect(updated.scrollY).toBe(10_000_000)
+    expect(updated.focus).toEqual({ type: 'catalog-project', slug: 'pet-toy-store' })
+    expect(updated.catalog.search).toBe('')
+  })
+})
+
+describe('portfolio navigation ledger', () => {
+  function createLedger() {
+    let nextId = 0
+    return createPortfolioNavigationLedger({
+      documentId: 'current-document',
+      createEntryId: () => `generated-entry-${++nextId}`,
+    })
+  }
+
+  it('creates fresh portfolio-link destinations with a verified current predecessor', () => {
+    const ledger = createLedger()
+    ledger.adopt(
+      createPortfolioEntry({
+        route: { name: 'projects' },
+        documentId: 'current-document',
+        entryId: 'catalog-entry',
+      }),
+    )
+
+    const navigation = ledger.beginPortfolioNavigation({
+      name: 'project',
+      slug: 'pet-toy-store',
+    })
+
+    expect(navigation.entry).toMatchObject({
+      entryId: 'generated-entry-1',
+      documentId: 'current-document',
+      route: { name: 'project', slug: 'pet-toy-store' },
+      predecessor: {
+        entryId: 'catalog-entry',
+        route: { name: 'projects' },
+      },
+    })
+    expect(navigation.intent).toMatchObject({
+      kind: 'portfolio-link',
+      direction: 'forward',
+      expectedRoute: { name: 'project', slug: 'pet-toy-store' },
+    })
+    ledger.adopt(navigation.entry)
+    expect(ledger.findReturnPredecessor({ name: 'projects' }).entryId).toBe('catalog-entry')
+  })
+
+  it('rejects missing or cross-document predecessors and falls back safely', () => {
+    const ledger = createLedger()
+    ledger.adopt(
+      createPortfolioEntry({
+        route: { name: 'preview', slug: 'pet-toy-store', side: 'front' },
+        documentId: 'other-document',
+        entryId: 'preview-entry',
+        predecessor: {
+          entryId: 'detail-entry',
+          route: { name: 'project', slug: 'pet-toy-store' },
+        },
+      }),
+    )
+
+    expect(ledger.beginVerifiedReturn({ name: 'project', slug: 'pet-toy-store' })).toMatchObject({
+      allowed: false,
+      target: null,
+    })
+  })
+
+  it('classifies verified returns once and browser traversal on every other history move', () => {
+    const ledger = createLedger()
+    const catalog = createPortfolioEntry({
+      route: { name: 'projects' },
+      documentId: 'current-document',
+      entryId: 'catalog-entry',
+    })
+    ledger.adopt(catalog)
+    const navigation = ledger.beginPortfolioNavigation({
+      name: 'project',
+      slug: 'pet-toy-store',
+    })
+    ledger.adopt(navigation.entry)
+
+    const verified = ledger.beginVerifiedReturn({
+      name: 'projects',
+    })
+    expect(verified.allowed).toBe(true)
+    expect(ledger.classifyPopstate()).toMatchObject({
+      kind: 'verified-return',
+      direction: 'back',
+      expectedEntryId: 'catalog-entry',
+    })
+    expect(ledger.classifyPopstate()).toMatchObject({
+      kind: 'browser-traversal',
+      direction: 'unknown',
+    })
+  })
+
+  it('lets the latest intent generation win over stale completion and traversal', () => {
+    const ledger = createLedger()
+    ledger.adopt(
+      createPortfolioEntry({
+        route: { name: 'projects' },
+        documentId: 'current-document',
+        entryId: 'catalog-entry',
+      }),
+    )
+    const older = ledger.beginPortfolioNavigation({
+      name: 'project',
+      slug: 'pet-toy-store',
+    })
+    const newer = ledger.beginPortfolioNavigation(
+      { name: 'project', slug: 'travel-gear-store' },
+      { replace: true },
+    )
+
+    expect(newer.generation).toBeGreaterThan(older.generation)
+    expect(newer.entry.predecessor).toBeNull()
+    expect(ledger.completeIntent(older.generation)).toBe(false)
+    expect(ledger.completeIntent(newer.generation)).toBe(true)
+    expect(ledger.classifyPopstate().generation).toBeGreaterThan(newer.generation)
+    expect(ledger.currentGeneration()).toBe(newer.generation + 1)
+  })
+})
+
+function entryRouterState() {
+  return { current: '/preview/pet-toy-store/admin', position: 4 }
+}

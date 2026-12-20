@@ -1,6 +1,6 @@
 <template>
   <article class="case-page" aria-labelledby="case-title">
-    <a class="back-link" href="/projects" @click="returnToCatalog">
+    <a class="back-link" href="/projects" data-portfolio-return="detail" @click="returnToCatalog">
       <ArrowLeft :size="18" aria-hidden="true" />
       返回项目目录
     </a>
@@ -54,14 +54,16 @@
             <p class="entry-name">{{ side.label }}</p>
             <p>{{ side.description }}</p>
           </div>
-          <RouterLink
+          <a
             v-if="project[side.key].available"
             class="primary-button"
-            :to="previewPath(project.slug, side.key)"
+            :href="previewPath(project.slug, side.key)"
+            :data-preview-side="side.key"
+            @click="openPreview($event, side.key)"
           >
             打开{{ side.label }}
             <ArrowUpRight :size="18" aria-hidden="true" />
-          </RouterLink>
+          </a>
           <span v-else class="unavailable-entry">
             暂未开放
             <span class="visually-hidden">，该演示入口当前不可用</span>
@@ -69,23 +71,18 @@
         </div>
       </div>
     </section>
-
-    <aside class="case-notice">
-      <strong>演示边界</strong>
-      <p>{{ project.mockNotice }}</p>
-    </aside>
   </article>
 </template>
 
 <script setup>
 import { nextTick, onMounted } from 'vue'
 import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
-import { readCatalogMemory } from '@/data/catalogMemory'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { previewPath } from '@/router'
-import { scheduleInitialFocus } from '@/utils/initialLoad'
+import { getInitialLoadController, scheduleInitialFocus } from '@/utils/initialLoad'
+import { getPortfolioNavigation } from '@/utils/portfolioNavigationCoordinator'
 import { navigateWithProjectMask } from '@/utils/projectVisualMotion'
 
 const props = defineProps({
@@ -111,36 +108,67 @@ const sides = [
 ]
 
 async function returnToCatalog(event) {
-  if (
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey ||
-    (typeof event.button === 'number' && event.button !== 0)
-  ) {
+  if (isModifiedActivation(event)) {
     return
   }
 
   event.preventDefault()
-  const returnsToCatalog =
-    readCatalogMemory().sourceSlug === props.project.slug &&
-    globalThis.history.state?.portfolioReturnToCatalog
-  const navigate = returnsToCatalog
-    ? () =>
-        new Promise((resolve) => {
-          const removeAfterEach = router.afterEach(() => {
-            removeAfterEach()
-            resolve()
-          })
-          router.back()
-        })
-    : () => router.push({ name: 'projects' })
+  const navigation = getPortfolioNavigation()
+  if (!navigation) {
+    await router.push({ name: 'projects' })
+    return
+  }
+
+  const verified = navigation.prepareVerifiedReturn({ name: 'projects' })
+  if (!verified.allowed) {
+    const replacement = navigation.prepareNavigation(
+      { name: 'projects' },
+      { replace: true, direction: 'forward' },
+    )
+    await router.replace({
+      name: 'projects',
+      state: replacement ? navigation.navigationState(replacement) : {},
+    })
+    return
+  }
 
   await navigateWithProjectMask({
     slug: props.project.slug,
     direction: 'back',
-    navigate,
+    navigate: () => navigation.traverseVerifiedReturn({ name: 'projects' }),
   })
+}
+
+async function openPreview(event, side) {
+  if (isModifiedActivation(event)) {
+    return
+  }
+  event.preventDefault()
+  const path = previewPath(props.project.slug, side)
+  const navigation = getPortfolioNavigation()
+  const intent = navigation?.prepareNavigation(
+    { name: 'preview', slug: props.project.slug, side },
+    {
+      direction: 'forward',
+      focus: { type: 'detail-preview', side },
+    },
+  )
+  await router.push({
+    path,
+    state: intent ? navigation.navigationState(intent) : {},
+  })
+}
+
+function isModifiedActivation(event) {
+  return Boolean(
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    (typeof event.button === 'number' && event.button !== 0) ||
+    event.currentTarget?.target === '_blank' ||
+    event.currentTarget?.hasAttribute?.('download'),
+  )
 }
 
 function formatDate(value) {
@@ -152,6 +180,9 @@ function formatDate(value) {
 }
 
 onMounted(() => {
+  if (!getInitialLoadController()?.isActive?.()) {
+    return
+  }
   nextTick(() => {
     scheduleInitialFocus(() => {
       document.querySelector('#case-title')?.focus?.({ preventScroll: true })

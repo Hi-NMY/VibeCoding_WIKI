@@ -8,10 +8,15 @@
     <div class="preview-theme-mark" aria-hidden="true"></div>
     <div class="preview-heading">
       <div>
-        <RouterLink class="back-link" :to="projectDetailPath(project.slug)">
+        <a
+          class="back-link"
+          :href="projectDetailPath(project.slug)"
+          data-portfolio-return="preview"
+          @click="returnToProject"
+        >
           <ArrowLeft :size="18" aria-hidden="true" />
           返回项目案例
-        </RouterLink>
+        </a>
         <p class="eyebrow">LIVE CASE PREVIEW</p>
         <h1 id="preview-title">{{ project.title }}</h1>
       </div>
@@ -75,9 +80,14 @@
         <MonitorX :size="34" aria-hidden="true" />
         <h2>{{ currentSideLabel }}演示暂未开放</h2>
         <p>当前项目尚未发布这一端的演示，不会发起无效的应用请求。</p>
-        <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
+        <a
+          class="secondary-button"
+          :href="projectDetailPath(project.slug)"
+          data-portfolio-return="preview"
+          @click="returnToProject"
+        >
           查看项目详情
-        </RouterLink>
+        </a>
       </div>
 
       <div v-else-if="!iframeSrc" class="preview-state preview-request">
@@ -133,9 +143,14 @@
                 <RefreshCw :size="17" aria-hidden="true" />
                 重新加载
               </button>
-              <RouterLink class="secondary-button" :to="projectDetailPath(project.slug)">
+              <a
+                class="secondary-button"
+                :href="projectDetailPath(project.slug)"
+                data-portfolio-return="preview"
+                @click="returnToProject"
+              >
                 返回项目详情
-              </RouterLink>
+              </a>
             </div>
           </div>
 
@@ -166,13 +181,12 @@
       </template>
     </div>
 
-    <p class="preview-disclosure">{{ project.mockNotice }}</p>
     <p class="visually-hidden" aria-live="polite">{{ resetAnnouncement }}</p>
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   ArrowLeft,
   CircleAlert,
@@ -184,7 +198,7 @@ import {
   RefreshCw,
   RotateCcw,
 } from '@lucide/vue'
-import { RouterLink } from 'vue-router'
+import { routerKey } from 'vue-router'
 
 import {
   PREVIEW_MESSAGE_TYPES,
@@ -194,6 +208,7 @@ import {
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { getPreviewEntry } from '@/data/projects'
 import { projectDetailPath } from '@/router'
+import { getPortfolioNavigation } from '@/utils/portfolioNavigationCoordinator'
 
 const props = defineProps({
   project: {
@@ -209,6 +224,7 @@ const props = defineProps({
     default: false,
   },
 })
+const router = inject(routerKey, null)
 
 const sides = [
   { key: 'front', label: '用户端' },
@@ -304,6 +320,44 @@ function stopPreview() {
   activeResetRequestId.value = ''
   failureMessage.value = ''
   clearTimeout(resetTimeout)
+}
+
+async function returnToProject(event) {
+  if (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    (typeof event.button === 'number' && event.button !== 0) ||
+    event.currentTarget?.target === '_blank' ||
+    event.currentTarget?.hasAttribute?.('download')
+  ) {
+    return
+  }
+  event.preventDefault()
+
+  const navigation = getPortfolioNavigation()
+  const targetRoute = { name: 'project', slug: props.project.slug }
+  if (!navigation) {
+    await router?.push(projectDetailPath(props.project.slug))
+    return
+  }
+  const verified = navigation.prepareVerifiedReturn(targetRoute)
+  if (verified.allowed) {
+    const returned = await navigation.traverseVerifiedReturn(targetRoute)
+    if (returned) {
+      return
+    }
+  }
+
+  const replacement = navigation.prepareNavigation(targetRoute, {
+    replace: true,
+    direction: 'forward',
+  })
+  await router?.replace({
+    path: projectDetailPath(props.project.slug),
+    state: replacement ? navigation.navigationState(replacement) : {},
+  })
 }
 
 function selectSide(side) {
