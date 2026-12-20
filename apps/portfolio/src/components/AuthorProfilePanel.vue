@@ -36,7 +36,7 @@
         <img
           class="author-avatar"
           :src="author.avatar"
-          :alt="`${author.account} 的 GitHub 头像`"
+          :alt="getAuthorAvatarAlt(author)"
           width="72"
           height="72"
         />
@@ -47,11 +47,21 @@
         </div>
       </div>
 
-      <a class="author-github-link" :href="author.githubUrl" target="_blank" rel="noreferrer">
-        <span>GitHub 公开账号</span>
-        <strong>{{ author.account }}</strong>
-        <ExternalLink :size="17" aria-hidden="true" />
-      </a>
+      <dl class="author-contact-list" aria-label="公开联系方式">
+        <div
+          v-for="contact in contactRows"
+          :key="contact.type"
+          class="author-contact-row"
+          :data-contact-type="contact.type"
+        >
+          <dt>
+            <MessageCircle v-if="contact.type === 'wechat'" :size="17" aria-hidden="true" />
+            <BookOpen v-else :size="17" aria-hidden="true" />
+            <span>{{ contact.label }}</span>
+          </dt>
+          <dd>{{ contact.value }}</dd>
+        </div>
+      </dl>
 
       <section class="author-section" aria-labelledby="author-facts-title">
         <div class="author-section-heading">
@@ -75,9 +85,14 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { ExternalLink, X } from '@lucide/vue'
+import { BookOpen, MessageCircle, X } from '@lucide/vue'
 
-import { getAuthorDisplayName, getAuthorFieldRows } from '@/data/author'
+import {
+  getAuthorAvatarAlt,
+  getAuthorContactRows,
+  getAuthorDisplayName,
+  getAuthorFieldRows,
+} from '@/data/author'
 
 const props = defineProps({
   open: {
@@ -96,6 +111,7 @@ const dialog = ref(null)
 const panel = ref(null)
 const closeButton = ref(null)
 const fieldRows = computed(() => getAuthorFieldRows(props.author))
+const contactRows = computed(() => getAuthorContactRows(props.author))
 
 let returnFocusTarget = null
 let previousBodyOverflow = ''

@@ -111,9 +111,12 @@ async function installMaskProbe(page) {
             window.setTimeout(() => {
               record.mid = readLayers()
             }, 110)
-            window.setTimeout(() => {
-              record.late = readLayers()
-            }, record.direction === 'back' ? 205 : 290)
+            window.setTimeout(
+              () => {
+                record.late = readLayers()
+              },
+              record.direction === 'back' ? 205 : 290,
+            )
           })
           .catch(() => {})
         return transition
@@ -162,10 +165,7 @@ function polygonBounds(clipPath, viewport) {
   const body = text.slice('polygon('.length, -1)
   const points = splitTopLevel(body, ',').map((point) => {
     const [x, y] = splitTopLevel(point, ' ')
-    return [
-      evaluateClipCoordinate(x, viewport.width),
-      evaluateClipCoordinate(y, viewport.height),
-    ]
+    return [evaluateClipCoordinate(x, viewport.width), evaluateClipCoordinate(y, viewport.height)]
   })
   if (!points.length) {
     return null
@@ -274,7 +274,9 @@ for (const viewport of viewports) {
       await expect(page.locator('.project-visual-host')).toHaveCount(0)
     })
 
-    test('restores filtered results, scroll and focus before the reverse handoff', async ({ page }) => {
+    test('restores filtered results, scroll and focus before the reverse handoff', async ({
+      page,
+    }) => {
       await installMaskProbe(page)
       await page.goto('/projects', { waitUntil: 'networkidle' })
       if (await page.locator('.mobile-filter-toggle').isVisible()) {
@@ -293,9 +295,7 @@ for (const viewport of viewports) {
       await expect(page.locator('.rail-select-shell select').first()).toHaveValue('电商商城')
       await expect(page.locator('.project-sample')).toHaveCount(3)
       await expect(card.locator('.project-card-link')).toBeFocused()
-      await expect
-        .poll(async () => (await readMasks(page)).at(-1)?.direction)
-        .toBe('back')
+      await expect.poll(async () => (await readMasks(page)).at(-1)?.direction).toBe('back')
       await waitForMaskToSettle(page)
       const restored = await page.evaluate(() => {
         const image = document.querySelector(
@@ -324,9 +324,7 @@ for (const viewport of viewports) {
       await page.waitForTimeout(30)
       await page.evaluate(() => document.querySelector('.back-link').click())
       await expect(page).toHaveURL('/projects')
-      await expect
-        .poll(async () => (await readMasks(page)).at(-1)?.direction)
-        .toBe('back')
+      await expect.poll(async () => (await readMasks(page)).at(-1)?.direction).toBe('back')
       await waitForMaskToSettle(page)
 
       await openProject(page, 'travel-gear-store')
@@ -445,7 +443,9 @@ test('preserves the independent preview handshake, 2560x1440 canvas and demo hea
   await expect(frame.locator('#demo-owned-header')).toBeVisible()
 })
 
-test('direct detail and browser history settle without inventing a mask source', async ({ page }) => {
+test('direct detail and browser history settle without inventing a mask source', async ({
+  page,
+}) => {
   await installMaskProbe(page)
   await page.goto('/projects/pet-toy-store', { waitUntil: 'networkidle' })
   await expect(page.locator('#case-title')).toBeVisible()
@@ -457,6 +457,7 @@ test('direct detail and browser history settle without inventing a mask source',
   expect(await readMasks(page)).toEqual([])
 
   await openProject(page, 'pet-toy-store')
+  const masksBeforeBrowserTraversal = await readMasks(page)
   await page.goBack()
   await expect(page).toHaveURL('/projects')
   await page.goForward()
@@ -464,6 +465,7 @@ test('direct detail and browser history settle without inventing a mask source',
   await expect(page.locator('#case-title')).toBeVisible()
   await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
   await expect(page.locator('.project-visual-host')).toHaveCount(0)
+  expect(await readMasks(page)).toHaveLength(masksBeforeBrowserTraversal.length)
 })
 
 test('brings the originating mobile card into view when viewport changes during detail', async ({
@@ -488,6 +490,215 @@ test('brings the originating mobile card into view when viewport changes during 
 })
 
 for (const viewport of viewports) {
+  test(`uses safe detail and preview returns at ${viewport.name}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await page.goto('/projects/pet-toy-store', { waitUntil: 'networkidle' })
+    await expect(page.locator('.case-notice')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText('演示边界')
+    const directLength = await page.evaluate(() => history.length)
+    await page.locator('.back-link').click()
+    await expect(page).toHaveURL('/projects')
+    expect(await page.evaluate(() => history.length)).toBe(directLength)
+
+    await openProject(page, 'pet-toy-store')
+    await waitForMaskToSettle(page)
+    const detailTargetScroll = await page.evaluate(() => {
+      const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight)
+      const target = Math.min(360, maximum)
+      scrollTo(0, target)
+      return target
+    })
+    const previewLink = page.locator('[data-preview-side="front"]')
+    const modifiedPrevented = await previewLink.evaluate((element) => {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+      })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+    expect(modifiedPrevented).toBe(false)
+
+    await previewLink.click()
+    await expect(page).toHaveURL((url) => url.pathname === '/preview/pet-toy-store/front')
+    await expect(page.locator('.preview-disclosure')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText('线上演示仅使用前端 mock 数据')
+    const previewPosition = await page.evaluate(() => history.state.position)
+    await page.locator('[data-portfolio-return="preview"]').first().click()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    expect(await page.evaluate(() => history.state.position)).toBe(previewPosition - 1)
+    expect(Math.abs((await page.evaluate(() => scrollY)) - detailTargetScroll)).toBeLessThanOrEqual(
+      2,
+    )
+    await expect(page.locator('[data-preview-side="front"]')).toBeFocused()
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+
+    await page.locator('[data-preview-side="front"]').click()
+    await expect(page).toHaveURL((url) => url.pathname === '/preview/pet-toy-store/front')
+    await page.locator('[data-portfolio-return="preview"]').first().click()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    await expect(page.locator('[data-preview-side="admin"]')).toBeVisible()
+
+    const modifiedBackPrevented = await page.locator('.back-link').evaluate((element) => {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        ctrlKey: true,
+      })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+    expect(modifiedBackPrevented).toBe(false)
+
+    await page.goto('/preview/pet-toy-store/front?start=1', { waitUntil: 'domcontentloaded' })
+    const directPreviewLength = await page.evaluate(() => history.length)
+    await page.locator('[data-portfolio-return="preview"]').first().click()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    expect(await page.evaluate(() => history.length)).toBe(directPreviewLength)
+    await context.close()
+  })
+}
+
+for (const viewport of viewports) {
+  test(`skips iframe joint-history entries on preview return at ${viewport.name}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await installControlledDemo(page)
+    await page.goto('/projects', { waitUntil: 'networkidle' })
+    await openProject(page, 'pet-toy-store')
+    await waitForMaskToSettle(page)
+    await page.locator('[data-preview-side="front"]').click()
+    await expect(page).toHaveURL((url) => url.pathname === '/preview/pet-toy-store/front')
+    const entryHistoryLength = await page.evaluate(() => history.state.portfolioEntry.historyLength)
+    const frame = page.frameLocator('iframe.preview-frame')
+    await frame.locator('body').evaluate(() => {
+      location.hash = '#/iframe-one'
+    })
+    await page.waitForTimeout(50)
+    await frame.locator('body').evaluate(() => {
+      location.hash = '#/iframe-two'
+    })
+    await page.waitForTimeout(50)
+    expect(await page.evaluate(() => history.length)).toBeGreaterThan(entryHistoryLength)
+    const previewPosition = await page.evaluate(() => history.state.position)
+
+    await page.locator('[data-portfolio-return="preview"]').first().click()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    expect(await page.evaluate(() => history.state.position)).toBe(previewPosition - 1)
+    await expect(page.locator('[data-preview-side="admin"]')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+    await context.close()
+  })
+}
+
+for (const viewport of viewports) {
+  test(`restores independent catalog history entries at ${viewport.name}`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await page.goto('/projects', { waitUntil: 'networkidle' })
+
+    if (await page.locator('.mobile-filter-toggle').isVisible()) {
+      await page.locator('.mobile-filter-toggle').click()
+    }
+    await page.locator('.rail-select-shell select').first().selectOption({ label: '电商商城' })
+    await expect(page.locator('.project-sample')).toHaveCount(3)
+    const firstCard = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
+    await firstCard.scrollIntoViewIfNeeded()
+    const firstScrollY = await page.evaluate(() => scrollY)
+    await firstCard.locator('.project-card-link').click()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    await waitForMaskToSettle(page)
+
+    await page.goto('/projects', { waitUntil: 'networkidle' })
+    if (await page.locator('.mobile-filter-toggle').isVisible()) {
+      await page.locator('.mobile-filter-toggle').click()
+    }
+    await page.locator('.rail-select-shell select').first().selectOption({ label: '户外露营' })
+    await expect(page.locator('.project-sample')).toHaveCount(1)
+    const secondCard = page.locator('.project-sample[data-project-slug="camping-gear-marketplace"]')
+    await secondCard.scrollIntoViewIfNeeded()
+    await secondCard.locator('.project-card-link').click()
+    await expect(page).toHaveURL('/projects/camping-gear-marketplace')
+    await waitForMaskToSettle(page)
+
+    await page.goBack()
+    await expect(page).toHaveURL('/projects')
+    await expect(page.locator('.rail-select-shell select').first()).toHaveValue('户外露营')
+    await expect(page.locator('.project-sample')).toHaveCount(1)
+    await expect(secondCard.locator('.project-card-link')).toBeFocused()
+    await expect(secondCard).toBeInViewport()
+
+    await page.goBack()
+    await expect(page).toHaveURL('/projects/pet-toy-store')
+    await page.goBack()
+    await expect(page).toHaveURL('/projects')
+    await expect(page.locator('.rail-select-shell select').first()).toHaveValue('电商商城')
+    await expect(page.locator('.project-sample')).toHaveCount(3)
+    await expect(firstCard).toBeInViewport()
+    if (viewport.name === 'desktop') {
+      expect(Math.abs((await page.evaluate(() => scrollY)) - firstScrollY)).toBeLessThanOrEqual(2)
+    }
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+    await context.close()
+  })
+}
+
+for (const viewport of viewports) {
+  test(`settles refresh, malformed state, pageshow, and unknown routes at ${viewport.name}`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+    })
+    const page = await context.newPage()
+    await page.goto('/projects', { waitUntil: 'networkidle' })
+    await page.evaluate(() => {
+      history.replaceState(
+        {
+          ...history.state,
+          portfolioEntry: { version: 1, search: 'legacy' },
+        },
+        '',
+        location.href,
+      )
+    })
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.locator('.project-sample')).toHaveCount(7)
+    expect(await page.locator('input[type="search"]').inputValue()).toBe('')
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+
+    await page.goto('/projects/pet-toy-store', { waitUntil: 'networkidle' })
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(page.locator('#case-title')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+    })
+    await expect(page.locator('#case-title')).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+
+    await page.goto('/projects/not-a-project', { waitUntil: 'networkidle' })
+    await expect(page.locator('main')).toContainText('未找到这个项目')
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+
+    await page.goto('/preview/pet-toy-store/unknown', { waitUntil: 'networkidle' })
+    await expect(page.locator('main')).toContainText('无法打开演示')
+    await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
+    await context.close()
+  })
+}
+
+for (const viewport of viewports) {
   test(`author drawer is anchored to the visible rail boundary at ${viewport.name}`, async ({
     browser,
   }) => {
@@ -509,9 +720,9 @@ for (const viewport of viewports) {
     const dialog = page.locator('dialog.author-dialog')
     const panel = dialog.locator('.author-panel')
     await expect(dialog).toBeVisible()
-    await expect.poll(() => panel.evaluate((element) => getComputedStyle(element).transform)).toBe(
-      'none',
-    )
+    await expect
+      .poll(() => panel.evaluate((element) => getComputedStyle(element).transform))
+      .toBe('none')
     if (narrow) {
       await expect(page.locator('.rail-content')).toBeHidden()
     }
@@ -571,6 +782,13 @@ for (const viewport of viewports) {
     }
 
     await expect(dialog).not.toContainText('关注方向')
+    await expect(dialog).toContainText('微信')
+    await expect(dialog).toContainText('niuniubumadaima')
+    await expect(dialog).toContainText('小红书')
+    await expect(dialog).toContainText('牛牛VibeCoding')
+    await expect(dialog).not.toContainText('GitHub')
+    await expect(dialog.locator('a[href*="github"], .author-github-link')).toHaveCount(0)
+    await expect(dialog.locator('.author-avatar')).toHaveAttribute('alt', 'Hi-NMY 的头像')
     await expect(dialog.locator('.author-focus-list')).toHaveCount(0)
     await expect(page.locator('.author-panel-close')).toBeFocused()
 
@@ -582,12 +800,11 @@ for (const viewport of viewports) {
     expect(await page.evaluate(() => scrollY)).toBeCloseTo(scrollBefore, 0)
 
     const closeButton = dialog.locator('.author-panel-close')
-    const lastFocusable = dialog.locator('.author-github-link')
-    await lastFocusable.focus()
+    await closeButton.focus()
     await page.keyboard.press('Tab')
     await expect(closeButton).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(lastFocusable).toBeFocused()
+    await expect(closeButton).toBeFocused()
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
@@ -599,9 +816,9 @@ for (const viewport of viewports) {
 
     await entry.click()
     await expect(dialog).toBeVisible()
-    await expect.poll(() => panel.evaluate((element) => getComputedStyle(element).transform)).toBe(
-      'none',
-    )
+    await expect
+      .poll(() => panel.evaluate((element) => getComputedStyle(element).transform))
+      .toBe('none')
     if (!narrow) {
       await page.mouse.click(viewport.width - 6, 20)
     } else {

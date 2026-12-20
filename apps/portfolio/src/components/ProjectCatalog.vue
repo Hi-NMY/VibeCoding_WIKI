@@ -42,13 +42,9 @@
           <div class="rail-field rail-search-field">
             <div class="rail-search-heading">
               <label for="catalog-project-search">{{ catalogRailCopy.searchLabel }}</label>
-              <span
-                class="result-summary"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                >{{ resultSummary }}</span
-              >
+              <span class="result-summary" role="status" aria-live="polite" aria-atomic="true">{{
+                resultSummary
+              }}</span>
             </div>
             <span class="rail-input-shell">
               <Search :size="17" aria-hidden="true" />
@@ -127,6 +123,8 @@
           <p>{{ catalogRailCopy.note }}</p>
         </div>
       </div>
+
+      <CatalogActionDock @inquiry="inquiryKind = $event" />
     </aside>
 
     <main class="waterfall-main">
@@ -204,6 +202,11 @@
       :author="portfolioAuthor"
       @close="profileOpen = false"
     />
+    <PortfolioInquiryDialog
+      :open="Boolean(inquiryKind)"
+      :kind="inquiryKind || 'demand'"
+      @close="inquiryKind = null"
+    />
   </div>
 </template>
 
@@ -220,6 +223,8 @@ import {
 import { useRouter } from 'vue-router'
 
 import AuthorProfilePanel from '@/components/AuthorProfilePanel.vue'
+import CatalogActionDock from '@/components/CatalogActionDock.vue'
+import PortfolioInquiryDialog from '@/components/PortfolioInquiryDialog.vue'
 import { portfolioAuthor } from '@/data/author'
 import {
   catalogRailCopy,
@@ -228,28 +233,19 @@ import {
   getCatalogFrameworks,
   getCatalogResultSummary,
 } from '@/data/catalogOptions'
+import { rememberCatalogState } from '@/data/catalogMemory'
 import {
-  readCatalogMemory,
-  readCatalogSnapshot,
-  rememberCatalogState,
-} from '@/data/catalogMemory'
+  cloneCatalogSnapshot,
+  createCatalogSnapshot,
+  readPortfolioEntry,
+} from '@/data/portfolioNavigation'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
 import { portfolioProjects } from '@/data/projects'
 import { projectDetailPath } from '@/router'
-import {
-  claimCatalogFirstPresentation,
-  restoreCatalogFocus,
-  restoreCatalogPosition,
-} from '@/utils/catalogMotion'
-import {
-  navigateWithProjectMask,
-  prepareProjectImage,
-} from '@/utils/projectVisualMotion'
-import {
-  deferInitialReveal,
-  reportInitialLoadStage,
-  scheduleInitialFocus,
-} from '@/utils/initialLoad'
+import { claimCatalogFirstPresentation } from '@/utils/catalogMotion'
+import { getPortfolioNavigation } from '@/utils/portfolioNavigationCoordinator'
+import { navigateWithProjectMask, prepareProjectImage } from '@/utils/projectVisualMotion'
+import { deferInitialReveal, reportInitialLoadStage } from '@/utils/initialLoad'
 
 const props = defineProps({
   projects: {
@@ -260,9 +256,21 @@ const props = defineProps({
 
 const emit = defineEmits(['filters-change', 'project-open'])
 const router = useRouter()
-const historySnapshot = readCatalogSnapshot(globalThis.history?.state)
-const memory = readCatalogMemory()
-if (historySnapshot) {
+const navigation = getPortfolioNavigation()
+const historyEntry = readPortfolioEntry(globalThis.history?.state)
+const freshestEntry = historyEntry ? navigation?.ledger.get(historyEntry.entryId) : null
+const activeEntry =
+  freshestEntry ??
+  historyEntry ??
+  (navigation?.ledger.current()?.route?.name === 'projects' ? navigation.ledger.current() : null)
+const memory = activeEntry?.catalog
+  ? cloneCatalogSnapshot(activeEntry.catalog)
+  : createCatalogSnapshot()
+const restoredHistorySnapshot = Boolean(
+  historyEntry?.catalog &&
+    (!navigation || historyEntry.documentId !== navigation.ledger.documentId),
+)
+if (restoredHistorySnapshot) {
   reportInitialLoadStage('catalog')
 }
 const firstEntryClaimed = claimCatalogFirstPresentation()
@@ -290,12 +298,14 @@ const businessType = ref(memory.businessType)
 const framework = ref(memory.framework)
 const previewSide = ref(memory.previewSide)
 const profileOpen = ref(false)
+const inquiryKind = ref(null)
 const railExpanded = ref(true)
 const waterfall = ref(null)
 
 let narrowViewportQuery
 let pendingProjectRects = new Map()
 let reflowFrame = 0
+let scrollFrame = 0
 
 function shouldAnimateEntryCard(slug) {
   return entryCardSlugs.value.has(slug)
@@ -351,11 +361,15 @@ const resultSummary = computed(() =>
 )
 
 function syncFilters() {
-  rememberCatalogState({
+  const catalogSnapshot = rememberCatalogState({
     search: search.value,
     businessType: businessType.value,
     framework: framework.value,
     previewSide: previewSide.value,
+  })
+  syncCurrentEntry({
+    scrollY: window.scrollY,
+    catalog: catalogSnapshot,
   })
   emit('filters-change', {
     search: search.value,
@@ -415,7 +429,7 @@ async function openProject(event, project) {
 
   event.preventDefault()
   const scrollY = typeof window === 'undefined' ? 0 : window.scrollY
-  rememberCatalogState({
+  const catalogSnapshot = rememberCatalogState({
     search: search.value,
     businessType: businessType.value,
     framework: framework.value,
@@ -425,8 +439,17 @@ async function openProject(event, project) {
     sourceViewport: { width: window.innerWidth, height: window.innerHeight },
     hasEnteredCatalog: true,
   })
+  syncCurrentEntry({
+    scrollY,
+    focus: { type: 'catalog-project', slug: project.slug },
+    catalog: catalogSnapshot,
+  })
 
   emit('project-open', project.slug)
+  const navigationIntent = navigation?.prepareNavigation(
+    { name: 'project', slug: project.slug },
+    { direction: 'forward' },
+  )
   await navigateWithProjectMask({
     slug: project.slug,
     direction: 'forward',
@@ -434,11 +457,26 @@ async function openProject(event, project) {
     navigate: () =>
       router.push({
         path: projectDetailPath(project.slug),
-        state: {
-          portfolioSourceSlug: project.slug,
-          portfolioReturnToCatalog: true,
-        },
+        state: navigationIntent ? navigation.navigationState(navigationIntent) : {},
       }),
+  })
+}
+
+function syncCurrentEntry(patch) {
+  const currentNavigation = getPortfolioNavigation()
+  if (currentNavigation?.ledger?.current?.()?.route?.name === 'projects') {
+    currentNavigation.ledger.updateCurrent(patch)
+  }
+}
+
+function handleCatalogScroll() {
+  cancelAnimationFrame(scrollFrame)
+  scrollFrame = requestAnimationFrame(() => {
+    if (typeof window === 'undefined') {
+      return
+    }
+    rememberCatalogState({ scrollY: window.scrollY })
+    syncCurrentEntry({ scrollY: window.scrollY })
   })
 }
 
@@ -453,7 +491,6 @@ function handleViewportChange(event) {
 }
 
 onMounted(() => {
-  rememberCatalogState({ hasEnteredCatalog: true })
   document
     .querySelectorAll('.project-sample[data-project-slug] [data-project-visual="catalog"]')
     .forEach((image) => {
@@ -464,20 +501,15 @@ onMounted(() => {
     railExpanded.value = !narrowViewportQuery.matches
     narrowViewportQuery.addEventListener?.('change', handleViewportChange)
   }
-
-  const snapshot = readCatalogMemory()
-  if (snapshot.sourceSlug) {
-    restoreCatalogPosition(snapshot.sourceSlug, snapshot.scrollY)
-    scheduleInitialFocus(() => {
-      restoreCatalogFocus(snapshot.sourceSlug)
-    })
-  }
+  window.addEventListener('scroll', handleCatalogScroll, { passive: true })
 })
 
 onUpdated(scheduleProjectReflow)
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(reflowFrame)
+  cancelAnimationFrame(scrollFrame)
+  window.removeEventListener('scroll', handleCatalogScroll)
   narrowViewportQuery?.removeEventListener?.('change', handleViewportChange)
 })
 

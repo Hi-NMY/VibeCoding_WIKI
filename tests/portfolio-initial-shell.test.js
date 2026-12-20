@@ -32,6 +32,9 @@ const placeholderTemplate = [
   '<span>__PORTFOLIO_RAIL_CLEAR_LABEL__</span>',
   '<strong>__PORTFOLIO_RAIL_NOTE_TITLE__</strong>',
   '<p>__PORTFOLIO_RAIL_NOTE__</p>',
+  '<p>__PORTFOLIO_RAIL_SIMULATION_NOTICE__</p>',
+  '<div>__PORTFOLIO_RAIL_DEMAND_ENTRY__</div>',
+  '<div>__PORTFOLIO_RAIL_CONSULTATION_ENTRY__</div>',
   '<select>__PORTFOLIO_RAIL_BUSINESS_OPTIONS__</select>',
   '<select>__PORTFOLIO_RAIL_FRAMEWORK_OPTIONS__</select>',
   '<div>__PORTFOLIO_RAIL_SIDE_OPTIONS__</div>',
@@ -47,6 +50,11 @@ describe('portfolio initial shell injection', () => {
     expect(tokens.PORTFOLIO_AUTHOR_ROLE).toBe(portfolioAuthor.role)
     expect(tokens.PORTFOLIO_AUTHOR_AVATAR).toBe(portfolioAuthor.avatar.replace(/^\/+/, ''))
     expect(tokens.PORTFOLIO_RAIL_RESULT_SUMMARY).toBe(`共 ${portfolioProjects.length} 个项目`)
+    expect(tokens.PORTFOLIO_RAIL_SIMULATION_NOTICE).toBe(
+      '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+    )
+    expect(tokens.PORTFOLIO_RAIL_DEMAND_ENTRY).toBe('若没有你中意的项目，请点击 说出需求')
+    expect(tokens.PORTFOLIO_RAIL_CONSULTATION_ENTRY).toBe('对项目有疑问？想咨询？，请点击联系我')
     for (const businessType of getCatalogBusinessTypes(portfolioProjects)) {
       expect(tokens.PORTFOLIO_RAIL_BUSINESS_OPTIONS).toContain(
         `value="${businessType}">${businessType}</option>`,
@@ -70,6 +78,9 @@ describe('portfolio initial shell injection', () => {
     expect(html).toContain(`src="${portfolioAuthor.avatar}"`)
     expect(html).toContain(portfolioAuthor.account)
     expect(html).toContain(catalogRailCopy.note)
+    expect(html).toContain(catalogRailCopy.simulationNotice)
+    expect(html).toContain(catalogRailCopy.demandEntryLabel)
+    expect(html).toContain(catalogRailCopy.consultationEntryLabel)
     expect(html).toContain(catalogRailCopy.searchPlaceholder)
 
     const plugin = createPortfolioInitialShellPlugin()
@@ -106,19 +117,12 @@ describe('portfolio initial shell injection', () => {
 
   it('keeps the configured avatar available through the public asset path', () => {
     const manifest = JSON.parse(
-      readFileSync(
-        resolve(process.cwd(), 'apps/portfolio/src/data/portfolioAuthor.json'),
-        'utf8',
-      ),
+      readFileSync(resolve(process.cwd(), 'apps/portfolio/src/data/portfolioAuthor.json'), 'utf8'),
     )
     expect(manifest.avatar).toBe('/assets/images/author/hi-nmy-github-avatar.png')
     expect(
       existsSync(
-        resolve(
-          process.cwd(),
-          'apps/portfolio/public',
-          manifest.avatar.replace(/^\//, ''),
-        ),
+        resolve(process.cwd(), 'apps/portfolio/public', manifest.avatar.replace(/^\//, '')),
       ),
     ).toBe(true)
   })

@@ -17,8 +17,10 @@ export const catalogRailCopy = Object.freeze({
   previewSideLabel: '预览端',
   clearLabel: '清除筛选',
   noteTitle: '展示说明',
-  note:
-    '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
+  note: '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
+  simulationNotice: '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
+  demandEntryLabel: '若没有你中意的项目，请点击 说出需求',
+  consultationEntryLabel: '对项目有疑问？想咨询？，请点击联系我',
 })
 
 function sortedUniqueValues(projects, field) {
