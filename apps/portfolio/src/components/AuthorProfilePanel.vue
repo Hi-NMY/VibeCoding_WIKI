@@ -62,23 +62,6 @@
           <dd>{{ contact.value }}</dd>
         </div>
       </dl>
-
-      <section class="author-section" aria-labelledby="author-facts-title">
-        <div class="author-section-heading">
-          <h3 id="author-facts-title">待补充资料</h3>
-          <span>可替换占位</span>
-        </div>
-        <p class="author-section-note">以下内容尚未由公开账号确认，标签不是个人事实。</p>
-        <dl class="author-fact-list">
-          <div v-for="row in fieldRows" :key="row.key" class="author-fact-row">
-            <dt>{{ row.label }}</dt>
-            <dd :class="{ 'is-pending': row.pending }">
-              <span v-if="row.pending" :aria-label="`${row.label}待补充，尚未提供`"> 待补充 </span>
-              <template v-else>{{ row.value }}</template>
-            </dd>
-          </div>
-        </dl>
-      </section>
     </section>
   </dialog>
 </template>
@@ -87,12 +70,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { BookOpen, MessageCircle, X } from '@lucide/vue'
 
-import {
-  getAuthorAvatarAlt,
-  getAuthorContactRows,
-  getAuthorDisplayName,
-  getAuthorFieldRows,
-} from '@/data/author'
+import { getAuthorAvatarAlt, getAuthorContactRows, getAuthorDisplayName } from '@/data/author'
 
 const props = defineProps({
   open: {
@@ -110,7 +88,6 @@ const emit = defineEmits(['close'])
 const dialog = ref(null)
 const panel = ref(null)
 const closeButton = ref(null)
-const fieldRows = computed(() => getAuthorFieldRows(props.author))
 const contactRows = computed(() => getAuthorContactRows(props.author))
 
 let returnFocusTarget = null

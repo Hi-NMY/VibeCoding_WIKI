@@ -8,7 +8,7 @@ import {
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+import { getPreviewPublication, portfolioProjects } from '../apps/portfolio/src/data/projects.js'
 import { validateProjects } from '../apps/portfolio/src/data/validateProjects.js'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,7 +55,8 @@ export function collectWorkspaceBuild({
 
   for (const project of projects) {
     for (const side of ['front', 'admin']) {
-      if (!project[side].available) {
+      const preview = getPreviewPublication(project, side)
+      if (!preview.available) {
         continue
       }
 
@@ -66,7 +67,7 @@ export function collectWorkspaceBuild({
       )
       ensureDirectory(source, `${project.slug} ${side} build`)
 
-      const relativeTarget = project[side].entryPath.replace(/^\/+|\/+$/g, '')
+      const relativeTarget = preview.entryPath.replace(/^\/+|\/+$/g, '')
       const target = assertWithin(destination, resolve(destination, relativeTarget), `${project.slug} ${side} target`)
       if (targets.has(target)) {
         throw new Error(`Duplicate demo deployment target: ${relativeTarget}`)

@@ -169,8 +169,7 @@ for (const viewport of entryViewports) {
             arrowRect.top >= shellRect.top &&
             arrowRect.bottom <= shellRect.bottom,
           selectInside:
-            selectRect.left >= shellRect.left - 1 &&
-            selectRect.right <= shellRect.right + 1,
+            selectRect.left >= shellRect.left - 1 && selectRect.right <= shellRect.right + 1,
           pointerEvents: getComputedStyle(arrow).pointerEvents,
         }
       })
@@ -225,19 +224,22 @@ test('rapid catalog filters converge without stale cards or reflow state', async
   await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
   await expect(page.locator('.project-sample')).toHaveCount(7)
 
-  const businessFilter = page.locator('.rail-field select').first()
-  await businessFilter.selectOption({ label: '电商商城' })
+  const categoryFilter = page.locator('#catalog-business-category')
+  await categoryFilter.selectOption('commerce')
   await page.waitForTimeout(30)
-  await businessFilter.selectOption({ label: '全部业务' })
+  await categoryFilter.selectOption('')
   await page.waitForTimeout(30)
-  await businessFilter.selectOption({ label: '宠物零售' })
+  await page.locator('#catalog-business-subcategory').selectOption('pet-retail')
   await page.waitForTimeout(30)
-  await businessFilter.selectOption({ label: '全部业务' })
+  await page.locator('#catalog-business-subcategory').selectOption('')
   await page.waitForTimeout(500)
 
   await expect(page.locator('.project-sample')).toHaveCount(7)
+  await expect(page.locator('[data-catalog-results="immediate"]')).toBeVisible()
   await expect(
-    page.locator('.project-flow-enter-active, .project-flow-leave-active, .project-flow-reflow'),
+    page.locator(
+      '.project-flow-enter-active, .project-flow-leave-active, .project-flow-reflow, .catalog-empty-enter-active',
+    ),
   ).toHaveCount(0)
 
   const state = await page.evaluate(() => ({
@@ -298,7 +300,10 @@ for (const viewport of entryViewports) {
         const target = element.querySelector(selector)
         const targetRect = target.getBoundingClientRect()
         const hit = document
-          .elementFromPoint(targetRect.left + targetRect.width / 2, targetRect.top + targetRect.height / 2)
+          .elementFromPoint(
+            targetRect.left + targetRect.width / 2,
+            targetRect.top + targetRect.height / 2,
+          )
           ?.closest('.project-card-link')
         return hit === element && targetRect.width > 0 && targetRect.height > 0
       })
@@ -390,9 +395,7 @@ for (const viewport of entryViewports) {
     await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => window.__catalogEntryAnimations.length >= 7)
 
-    const initial = await page.evaluate(() =>
-      structuredClone(window.__catalogEntryAnimations),
-    )
+    const initial = await page.evaluate(() => structuredClone(window.__catalogEntryAnimations))
     expect(initial).toHaveLength(7)
     expect(initial.every((entry) => entry.target === 'card')).toBe(true)
     expect(initial.every((entry) => entry.animationName === 'sample-enter')).toBe(true)
@@ -404,7 +407,9 @@ for (const viewport of entryViewports) {
         .evaluate((element) => getComputedStyle(element).animationName),
     ).toBe('none')
 
-    await page.locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link').click()
+    await page
+      .locator('.project-sample[data-project-slug="travel-gear-store"] .project-card-link')
+      .click()
     await expect(page).toHaveURL(`${portfolioUrl}/projects/travel-gear-store`)
     await page.locator('.back-link').click()
     await expect(page).toHaveURL(`${portfolioUrl}/projects`)

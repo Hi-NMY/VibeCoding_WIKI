@@ -34,7 +34,7 @@
           @click="selectSide(side.key)"
         >
           {{ side.label }}
-          <span v-if="!project[side.key].available">（暂未开放）</span>
+          <span v-if="!isPreviewPublished(project, side.key)">（暂未开放）</span>
         </button>
       </div>
 
@@ -76,7 +76,10 @@
     </p>
 
     <div ref="previewShell" class="preview-shell">
-      <div v-if="!project[currentSide].available" class="preview-state unavailable-preview">
+      <div
+        v-if="!isPreviewPublished(project, currentSide)"
+        class="preview-state unavailable-preview"
+      >
         <MonitorX :size="34" aria-hidden="true" />
         <h2>{{ currentSideLabel }}演示暂未开放</h2>
         <p>当前项目尚未发布这一端的演示，不会发起无效的应用请求。</p>
@@ -206,7 +209,7 @@ import {
   parsePreviewMessage,
 } from '@/lib/previewMessages'
 import { getProjectScreenshot } from '@/data/projectScreenshots'
-import { getPreviewEntry } from '@/data/projects'
+import { getPreviewEntry, getPreviewPublication, isPreviewPublished } from '@/data/projects'
 import { projectDetailPath } from '@/router'
 import { getPortfolioNavigation } from '@/utils/portfolioNavigationCoordinator'
 
@@ -251,7 +254,14 @@ let resetTimeout
 let readyTimeout
 let resizeObserver
 
-const currentSideConfig = computed(() => props.project[currentSide.value])
+const currentSideConfig = computed(
+  () =>
+    getPreviewPublication(props.project, currentSide.value) ?? {
+      available: false,
+      entryPath: null,
+      resetSupported: false,
+    },
+)
 const projectThemeStyle = computed(() => ({
   '--project-accent': props.project.theme?.accent ?? 'var(--brand)',
   '--project-surface': props.project.theme?.surface ?? 'var(--surface)',
@@ -297,7 +307,7 @@ function waitForPreviewReady() {
 }
 
 function startPreview() {
-  if (!props.project[currentSide.value].available) {
+  if (!isPreviewPublished(props.project, currentSide.value)) {
     iframeSrc.value = ''
     activePreviewRequestId.value = ''
     return
@@ -368,7 +378,7 @@ function selectSide(side) {
   const shouldReload = Boolean(iframeSrc.value)
   stopPreview()
   currentSide.value = side
-  if (shouldReload && props.project[side].available) {
+  if (shouldReload && isPreviewPublished(props.project, side)) {
     startPreview()
   }
 }
@@ -547,7 +557,7 @@ onBeforeUnmount(() => {
   }
 })
 
-if (props.autoStart && props.project[currentSide.value].available) {
+if (props.autoStart && isPreviewPublished(props.project, currentSide.value)) {
   startPreview()
 }
 </script>

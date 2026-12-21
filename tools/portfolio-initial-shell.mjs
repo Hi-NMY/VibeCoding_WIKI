@@ -1,9 +1,9 @@
 import {
   catalogRailCopy,
-  catalogSideOptions,
   createInitialCatalogFilterData,
-  getCatalogBusinessTypes,
-  getCatalogFrameworks,
+  getCatalogBusinessCategoryOptions,
+  getCatalogBusinessSubcategoryOptions,
+  getCatalogPresenceOptions,
   getCatalogResultSummary,
 } from '../apps/portfolio/src/data/catalogOptions.js'
 import portfolioAuthorManifest from '../apps/portfolio/src/data/portfolioAuthor.json'
@@ -18,18 +18,20 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;')
 }
 
-function renderSelectOptions(values, emptyLabel) {
+function renderSelectOptions(options, emptyLabel) {
   return [
     `<option value="">${escapeHtml(emptyLabel)}</option>`,
-    ...values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`),
+    ...options.map(
+      (option) => `<option value="${escapeHtml(option.id)}">${escapeHtml(option.label)}</option>`,
+    ),
   ].join('')
 }
 
-function renderSideOptions() {
-  return catalogSideOptions
+function renderPresenceOptions(options) {
+  return options
     .map(
-      (option, index) =>
-        `<button class="side-option" type="button" aria-pressed="${index === 0}" data-side-option="${escapeHtml(option.value)}">${escapeHtml(option.label)}</button>`,
+      (option) =>
+        `<button class="existence-option" type="button" aria-pressed="false" data-presence-option="${escapeHtml(option.id)}"><svg class="existence-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg><span>${escapeHtml(option.label)}</span></button>`,
     )
     .join('')
 }
@@ -58,9 +60,21 @@ export function createPortfolioInitialShellTokens({ author, projects = portfolio
     PORTFOLIO_RAIL_BRAND_NAME: escapeHtml(catalogRailCopy.brandName),
     PORTFOLIO_RAIL_SEARCH_LABEL: escapeHtml(catalogRailCopy.searchLabel),
     PORTFOLIO_RAIL_SEARCH_PLACEHOLDER: escapeHtml(catalogRailCopy.searchPlaceholder),
-    PORTFOLIO_RAIL_BUSINESS_LABEL: escapeHtml(catalogRailCopy.businessLabel),
-    PORTFOLIO_RAIL_FRAMEWORK_LABEL: escapeHtml(catalogRailCopy.frameworkLabel),
-    PORTFOLIO_RAIL_PREVIEW_SIDE_LABEL: escapeHtml(catalogRailCopy.previewSideLabel),
+    PORTFOLIO_RAIL_PRESENCE_LABEL: escapeHtml(catalogRailCopy.presenceLabel),
+    PORTFOLIO_RAIL_PRESENCE_HINT: escapeHtml(catalogRailCopy.presenceAllHint),
+    PORTFOLIO_RAIL_PRESENCE_OPTIONS: renderPresenceOptions(getCatalogPresenceOptions()),
+    PORTFOLIO_RAIL_CATEGORY_LABEL: escapeHtml(catalogRailCopy.businessCategoryLabel),
+    PORTFOLIO_RAIL_ALL_CATEGORY_LABEL: escapeHtml(catalogRailCopy.allBusinessCategoryLabel),
+    PORTFOLIO_RAIL_CATEGORY_OPTIONS: renderSelectOptions(
+      getCatalogBusinessCategoryOptions(projects),
+      catalogRailCopy.allBusinessCategoryLabel,
+    ),
+    PORTFOLIO_RAIL_SUBCATEGORY_LABEL: escapeHtml(catalogRailCopy.businessSubcategoryLabel),
+    PORTFOLIO_RAIL_ALL_SUBCATEGORY_LABEL: escapeHtml(catalogRailCopy.allBusinessSubcategoryLabel),
+    PORTFOLIO_RAIL_SUBCATEGORY_OPTIONS: renderSelectOptions(
+      getCatalogBusinessSubcategoryOptions(projects),
+      catalogRailCopy.allBusinessSubcategoryLabel,
+    ),
     PORTFOLIO_RAIL_CLEAR_LABEL: escapeHtml(catalogRailCopy.clearLabel),
     PORTFOLIO_RAIL_NOTE_TITLE: escapeHtml(catalogRailCopy.noteTitle),
     PORTFOLIO_RAIL_NOTE: escapeHtml(catalogRailCopy.note),
@@ -68,17 +82,8 @@ export function createPortfolioInitialShellTokens({ author, projects = portfolio
     PORTFOLIO_RAIL_DEMAND_ENTRY: escapeHtml(catalogRailCopy.demandEntryLabel),
     PORTFOLIO_RAIL_CONSULTATION_ENTRY: escapeHtml(catalogRailCopy.consultationEntryLabel),
     PORTFOLIO_RAIL_RESULT_SUMMARY: escapeHtml(
-      getCatalogResultSummary(projects.length, false, projects.length),
+      getCatalogResultSummary(projects.length, projects.length),
     ),
-    PORTFOLIO_RAIL_BUSINESS_OPTIONS: renderSelectOptions(
-      getCatalogBusinessTypes(projects),
-      catalogRailCopy.allBusinessLabel,
-    ),
-    PORTFOLIO_RAIL_FRAMEWORK_OPTIONS: renderSelectOptions(
-      getCatalogFrameworks(projects),
-      catalogRailCopy.allFrameworkLabel,
-    ),
-    PORTFOLIO_RAIL_SIDE_OPTIONS: renderSideOptions(),
     PORTFOLIO_INITIAL_CATALOG_DATA: serializeInlineJson(filterData),
   })
 }

@@ -13,8 +13,12 @@ import {
   createCatalogSnapshot,
   createPortfolioEntry,
 } from '../apps/portfolio/src/data/portfolioNavigation.js'
-import { projectScreenshots } from '../apps/portfolio/src/data/projectScreenshots.js'
-import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+import { getProjectScreenshot } from '../apps/portfolio/src/data/projectScreenshots.js'
+import {
+  getProjectFrameworkSummary,
+  getProjectSupportedSides,
+  portfolioProjects,
+} from '../apps/portfolio/src/data/projects.js'
 import {
   prefersReducedMotion,
   resetCatalogFirstPresentation,
@@ -55,20 +59,17 @@ function createRouterDouble(name = 'projects') {
   }
 }
 
-function mountCatalog(projects = portfolioProjects) {
+function mountCatalog(projects = portfolioProjects, options = {}) {
   const router = createRouterDouble()
   const wrapper = mount(ProjectCatalog, {
     props: { projects },
+    attachTo: options.attachTo,
     global: {
       provide: { [routerKey]: router },
       stubs: { RouterLink: RouterLinkStub },
     },
   })
   return { wrapper, router }
-}
-
-function entryPath(project, side = 'front') {
-  return `/demos/${project.slug}/${side}/`
 }
 
 beforeEach(() => {
@@ -104,12 +105,75 @@ describe('portfolio catalog', () => {
     expect(cssBlock('.rail-content')).toMatch(/overflow-y:\s*auto/)
   })
 
+  it('limits the rail to search, presence, business category, business subcategory, and clear', async () => {
+    const { wrapper } = mountCatalog()
+    const rail = wrapper.find('.control-rail')
+    const resultSummary = rail.find('.result-summary')
+    const clear = rail.find('.rail-clear-button')
+
+    expect(rail.find('input[type="search"]').exists()).toBe(true)
+    expect(rail.findAll('.existence-filter-field')).toHaveLength(1)
+    expect(rail.find('.existence-filter-field legend').text()).toContain('存在端')
+    expect(rail.findAll('.existence-option').map((button) => button.text())).toEqual([
+      'C端',
+      '管理后台',
+      '小程序',
+    ])
+    expect(
+      rail.findAll('label.rail-field > span:first-child').map((label) => label.text()),
+    ).toEqual(['业务大类', '业务小类'])
+    expect(rail.findAll('select')).toHaveLength(2)
+    expect(rail.find('#catalog-business-category').findAll('option')[0].text()).toBe('全部大类')
+    expect(rail.find('#catalog-business-subcategory').findAll('option')[0].text()).toBe('全部小类')
+    expect(rail.text()).not.toContain('技术框架')
+    expect(rail.text()).not.toContain('预览端')
+    expect(clear.attributes('disabled')).toBeDefined()
+    expect(resultSummary.text()).toBe('共 7 个项目')
+
+    await rail.find('[data-presence-option="front"]').trigger('click')
+    expect(clear.attributes('disabled')).toBeUndefined()
+    expect(resultSummary.text()).toBe('显示 7 个项目')
+    await clear.trigger('click')
+    expect(clear.attributes('disabled')).toBeDefined()
+    expect(resultSummary.text()).toBe('共 7 个项目')
+  })
+
+  it('keeps keyboard focus and accessible pressed state stable during filter updates', async () => {
+    const { wrapper } = mountCatalog(portfolioProjects, { attachTo: document.body })
+    const search = wrapper.find('input[type="search"]')
+    const presence = wrapper.find('[data-presence-option="front"]')
+    const searchElement = search.element
+    const presenceElement = presence.element
+
+    searchElement.focus()
+    await search.setValue('宠')
+    await search.setValue('宠物')
+    expect(document.activeElement).toBe(searchElement)
+
+    presenceElement.focus()
+    expect(presenceElement.tabIndex).toBe(0)
+    await presence.trigger('click')
+    expect(document.activeElement).toBe(presenceElement)
+    expect(presence.attributes('aria-pressed')).toBe('true')
+    expect(presence.find('.existence-check').exists()).toBe(true)
+    expect(presence.attributes('type')).toBe('button')
+
+    expect(cssBlock('.existence-option')).toMatch(/overflow-wrap:\s*anywhere/)
+    expect(cssBlock('.existence-option')).toMatch(/white-space:\s*normal/)
+    expect(cssBlock('.existence-option')).toMatch(/min-height:\s*44px/)
+    expect(portfolioStyles).toMatch(
+      /@media \(max-width: 900px\)[\s\S]*?\.rail-input-shell,\s*\.rail-clear-button\s*\{[^}]*min-height:\s*44px/,
+    )
+    wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
   it('reports catalog restoration only when a saved history snapshot was read', () => {
     const catalog = createCatalogSnapshot({
       search: '宠物',
-      businessType: '',
-      framework: '',
-      previewSide: '',
+      presence: ['front'],
+      businessCategoryId: 'commerce',
+      businessSubcategoryId: 'pet-retail',
       scrollY: 0,
       sourceSlug: '',
       sourceViewport: { width: 0, height: 0 },
@@ -210,7 +274,15 @@ describe('portfolio catalog', () => {
       expect(card.exists()).toBe(true)
       expect(card.text()).toContain(project.title)
       expect(card.text()).toContain(project.cardSummary)
-      expect(card.text()).toContain(project.frameworkSummary)
+      expect(card.text()).toContain(getProjectFrameworkSummary(project))
+      expect(card.text()).not.toContain(project.slug)
+      const supportedSides = getProjectSupportedSides(project).map((side) => side.label)
+      const supportedSideList = card.find('.supported-sides')
+      expect(supportedSideList.attributes('aria-label')).toBe(`${project.title} 支持端`)
+      expect(supportedSideList.findAll('.supported-side-tag').map((tag) => tag.text())).toEqual(
+        supportedSides,
+      )
+      expect(supportedSideList.text()).not.toContain('小程序')
       expect(card.text()).toContain(project.updatedAt.replaceAll('-', '.'))
       expect(card.findAll('.project-card-link')).toHaveLength(1)
       expect(
@@ -222,7 +294,7 @@ describe('portfolio catalog', () => {
         `catalog-project-title-${project.slug}`,
       )
       expect(card.find('h2').attributes('id')).toBe(`catalog-project-title-${project.slug}`)
-      expect(card.find('img').attributes('src')).toBe(projectScreenshots[project.slug])
+      expect(card.find('img').attributes('src')).toBe(getProjectScreenshot(project))
       expect(card.find('img').attributes('data-project-visual')).toBe('catalog')
       expect(card.find('.sample-screen').attributes('data-preview-ratio')).toBe('16:10')
       expect(card.find('.tag-list').exists()).toBe(false)
@@ -249,17 +321,18 @@ describe('portfolio catalog', () => {
     )
   })
 
-  it('combines search, business, framework, and preview-side filters and clears them', async () => {
+  it('combines title search, business category, subcategory, and presence, then clears everything', async () => {
     const { wrapper } = mountCatalog()
     const search = wrapper.find('input[type="search"]')
     const resultSummary = wrapper.find('.result-summary')
-    const selects = wrapper.findAll('.rail-field select')
-    const sideButton = (label) =>
-      wrapper.findAll('.side-option').find((button) => button.text() === label)
+    const category = wrapper.find('#catalog-business-category')
+    const subcategory = wrapper.find('#catalog-business-subcategory')
+    const presence = (id) => wrapper.find(`[data-presence-option="${id}"]`)
 
     await search.setValue('宠物')
-    await selects[0].setValue('宠物零售')
-    await selects[1].setValue('Vue 3')
+    await category.setValue('commerce')
+    await subcategory.setValue('pet-retail')
+    await presence('front').trigger('click')
     expect(wrapper.findAll('.project-sample')).toHaveLength(1)
     expect(wrapper.text()).toContain('宠物玩具商城')
     expect(wrapper.find('label[for="catalog-project-search"]').text()).toBe('搜索项目')
@@ -267,59 +340,124 @@ describe('portfolio catalog', () => {
     expect(resultSummary.attributes('aria-live')).toBe('polite')
     expect(resultSummary.attributes('aria-atomic')).toBe('true')
     expect(resultSummary.text()).toContain('显示 1 个项目')
-
-    await sideButton('用户端').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
-    expect(wrapper.find('.catalog-empty').exists()).toBe(false)
+    expect(presence('front').attributes('aria-pressed')).toBe('true')
+    expect(presence('front').find('.existence-check').exists()).toBe(true)
+    expect(wrapper.find('.side-filter').exists()).toBe(false)
+    expect(wrapper.findAll('.rail-field select')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('技术框架')
+    expect(wrapper.text()).not.toContain('预览端')
 
     await wrapper.find('.rail-clear-button').trigger('click')
     expect(wrapper.findAll('.project-sample')).toHaveLength(7)
     expect(resultSummary.text()).toContain('共 7 个项目')
+    expect(search.element.value).toBe('')
+    expect(category.element.value).toBe('')
+    expect(subcategory.element.value).toBe('')
+    expect(presence('front').attributes('aria-pressed')).toBe('false')
 
     await search.setValue('不存在的项目')
     expect(wrapper.find('.catalog-empty').exists()).toBe(true)
     expect(resultSummary.text()).toContain('显示 0 个项目')
   })
 
-  it('filters by declared preview-side availability and moves the segmented indicator', async () => {
-    const withAvailableSides = portfolioProjects.map((project, index) => ({
-      ...project,
-      front: { ...project.front, available: index === 0 },
-      admin: { ...project.admin, available: index === 1 },
-    }))
-    const { wrapper } = mountCatalog(withAvailableSides)
-    const sideFilter = wrapper.find('.side-filter')
-    const sideButton = (label) =>
-      wrapper.findAll('.side-option').find((button) => button.text() === label)
+  it('requires all selected presence sides while category and subcategory remain independent AND inputs', async () => {
+    const base = portfolioProjects[0]
+    const withPresence = [
+      {
+        ...base,
+        slug: 'front-only',
+        title: '仅 C 端',
+        presence: { front: true, admin: false, miniProgram: false },
+      },
+      {
+        ...base,
+        slug: 'front-admin',
+        title: 'C 端与管理后台',
+        presence: { front: true, admin: true, miniProgram: false },
+      },
+      {
+        ...base,
+        slug: 'all-three',
+        title: '全端项目',
+        businessCategoryIds: ['commerce'],
+        businessSubcategoryId: 'pet-retail',
+        presence: { front: true, admin: true, miniProgram: true },
+      },
+      {
+        ...base,
+        slug: 'mini-only',
+        title: '仅小程序',
+        presence: { front: false, admin: false, miniProgram: true },
+      },
+    ]
+    const { wrapper } = mountCatalog(withPresence)
+    const presence = (id) => wrapper.find(`[data-presence-option="${id}"]`)
+    const category = wrapper.find('#catalog-business-category')
+    const subcategory = wrapper.find('#catalog-business-subcategory')
+    const categoryOptionsBefore = category.findAll('option').map((option) => option.text())
+    const subcategoryOptionsBefore = subcategory.findAll('option').map((option) => option.text())
 
-    await sideButton('用户端').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
-    expect(wrapper.text()).toContain(withAvailableSides[0].title)
-    expect(sideFilter.attributes('style')).toContain('--side-index: 1')
-
-    await sideButton('管理端').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
-    expect(wrapper.text()).toContain(withAvailableSides[1].title)
-    expect(sideFilter.attributes('style')).toContain('--side-index: 2')
-  })
-
-  it('reflows the same waterfall container as filters remove and restore projects', async () => {
-    const { wrapper } = mountCatalog()
-    const waterfall = wrapper.find('[data-motion="project-flow"]')
-    const businessSelect = wrapper.findAll('.rail-field select')[0]
-
-    expect(waterfall.exists()).toBe(true)
-    await businessSelect.setValue('户外露营')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
-    expect(wrapper.find('.project-sample').attributes('data-project-slug')).toBe(
-      'camping-gear-marketplace',
-    )
-
-    await businessSelect.setValue('')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(7)
+    await presence('front').trigger('click')
     expect(
       wrapper.findAll('.project-sample').map((card) => card.attributes('data-project-slug')),
-    ).toEqual(portfolioProjects.map((project) => project.slug))
+    ).toEqual(['front-only', 'front-admin', 'all-three'])
+    await presence('admin').trigger('click')
+    expect(
+      wrapper.findAll('.project-sample').map((card) => card.attributes('data-project-slug')),
+    ).toEqual(['front-admin', 'all-three'])
+    await presence('miniProgram').trigger('click')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    expect(wrapper.find('.project-sample').attributes('data-project-slug')).toBe('all-three')
+
+    await category.setValue('commerce')
+    await subcategory.setValue('pet-retail')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    expect(subcategory.element.value).toBe('pet-retail')
+    expect(category.findAll('option').map((option) => option.text())).toEqual(categoryOptionsBefore)
+    expect(subcategory.findAll('option').map((option) => option.text())).toEqual(
+      subcategoryOptionsBefore,
+    )
+
+    await category.setValue('marketplace')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(0)
+    expect(subcategory.element.value).toBe('pet-retail')
+    await category.setValue('')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    await subcategory.setValue('')
+    expect(category.findAll('option').map((option) => option.text())).toEqual(categoryOptionsBefore)
+    expect(subcategory.findAll('option').map((option) => option.text())).toEqual(
+      subcategoryOptionsBefore,
+    )
+  })
+
+  it('updates the plain result container synchronously as filters remove and restore projects', async () => {
+    const { wrapper } = mountCatalog()
+    const results = wrapper.find('[data-catalog-results="immediate"]')
+    const categorySelect = wrapper.find('#catalog-business-category')
+    const subcategorySelect = wrapper.find('#catalog-business-subcategory')
+    const resultsElement = results.element
+
+    expect(results.exists()).toBe(true)
+    expect(results.findAll('.project-sample')).toHaveLength(7)
+    await categorySelect.setValue('installation')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    expect(wrapper.find('.project-sample').attributes('data-project-slug')).toBe('smart-home-mall')
+    expect(wrapper.find('[data-catalog-results="immediate"]').element).toBe(resultsElement)
+
+    await subcategorySelect.setValue('outdoor-camping')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(0)
+    expect(wrapper.find('.catalog-empty').exists()).toBe(true)
+    expect(wrapper.find('.project-flow-leave-active').exists()).toBe(false)
+    expect(wrapper.find('.project-flow-enter-active').exists()).toBe(false)
+    expect(wrapper.find('.catalog-empty-enter-active').exists()).toBe(false)
+
+    await categorySelect.setValue('')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(1)
+    expect(
+      wrapper.findAll('.project-sample').map((card) => card.attributes('data-project-slug')),
+    ).toEqual(['camping-gear-marketplace'])
+    await wrapper.find('.rail-clear-button').trigger('click')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(7)
     expect(wrapper.emitted('filters-change')).toBeTruthy()
   })
 
@@ -466,7 +604,16 @@ describe('Signal Desk visual contract', () => {
     expect(portfolioStyles).not.toContain('.author-focus-list')
     expect(portfolioStyles).toMatch(/\.catalog-shell\s*\{[^}]*min-height:\s*100dvh/s)
     expect(portfolioStyles).toMatch(/\.control-rail\s*\{[^}]*top:\s*0;[^}]*height:\s*100dvh/s)
-    expect(cssBlock('.project-flow-leave-active')).toMatch(/var\(--motion-exit\)/)
+    expect(portfolioStyles).not.toContain('.project-flow-')
+    expect(portfolioStyles).not.toContain('.catalog-empty-enter')
+    expect(portfolioStyles).not.toContain('.project-layout-reset')
+    const catalogSource = readFileSync(
+      resolve(process.cwd(), 'apps/portfolio/src/components/ProjectCatalog.vue'),
+      'utf8',
+    )
+    expect(catalogSource).not.toContain('TransitionGroup')
+    expect(catalogSource).not.toContain('<Transition')
+    expect(catalogSource).toContain('data-catalog-results="immediate"')
   })
 
   it('scales a fixed 2560x1440 preview canvas inside a 16:9 stage', () => {
@@ -539,16 +686,53 @@ describe('Signal Desk visual contract', () => {
 })
 
 describe('project case', () => {
+  it('renders only true supported sides consistently on the catalog and detail from one projection', () => {
+    const source = portfolioProjects.find(
+      (project) => project.slug === 'home-textile-factory-store',
+    )
+    const project = {
+      ...source,
+      presence: { front: false, admin: true, miniProgram: true },
+    }
+    const catalog = mountCatalog([project]).wrapper
+    const cardSides = catalog.find('.project-sample .supported-sides')
+    const detail = mount(ProjectCase, {
+      props: { project },
+      global: {
+        provide: { [routerKey]: createRouterDouble('project') },
+        stubs: { RouterLink: RouterLinkStub },
+      },
+    })
+    const detailSides = detail.find('.case-facts .supported-sides')
+
+    expect(cardSides.attributes('aria-label')).toBe(`${project.title} 支持端`)
+    expect(detailSides.attributes('aria-label')).toBe(`${project.title} 支持端`)
+    expect(cardSides.findAll('.supported-side-tag').map((tag) => tag.text())).toEqual([
+      '管理后台',
+      '小程序',
+    ])
+    expect(detailSides.findAll('.supported-side-tag').map((tag) => tag.text())).toEqual([
+      '管理后台',
+      '小程序',
+    ])
+    expect(cardSides.text()).not.toContain('C端')
+    expect(detailSides.text()).not.toContain('C端')
+    catalog.unmount()
+  })
+
   it('shows active entries only for available sides and keeps the shared screenshot', () => {
     const source = portfolioProjects.find(
       (project) => project.slug === 'home-textile-factory-store',
     )
     const project = {
       ...source,
-      front: {
-        available: true,
-        entryPath: entryPath(source),
-        resetSupported: true,
+      previews: {
+        ...source.previews,
+        front: {
+          available: true,
+          entryPath: `/demos/${source.slug}/front/`,
+          resetSupported: true,
+        },
       },
     }
     const router = createRouterDouble('project')
@@ -564,9 +748,22 @@ describe('project case', () => {
     expect(wrapper.text()).toContain('暂未开放')
     expect(wrapper.findAll('.primary-button')).toHaveLength(1)
     expect(wrapper.find('.case-screenshot img').attributes('src')).toBe(
-      projectScreenshots[project.slug],
+      getProjectScreenshot(project),
     )
     expect(wrapper.find('.case-screenshot img').attributes('data-project-visual')).toBe('detail')
+    expect(wrapper.find('#features-title').text()).toBe('特色功能')
+    expect(wrapper.findAll('.feature-list li')).toHaveLength(project.features.length)
+    expect(wrapper.text()).toContain(project.features[0])
+    expect(wrapper.text()).toContain('电商商城 / 品牌工厂 / 家纺零售')
+    expect(wrapper.find('.case-facts .supported-sides').attributes('aria-label')).toBe(
+      `${project.title} 支持端`,
+    )
+    expect(
+      wrapper
+        .find('.case-facts .supported-sides')
+        .findAll('.supported-side-tag')
+        .map((tag) => tag.text()),
+    ).toEqual(['C端', '管理后台'])
     expect(wrapper.attributes('style')).toBeUndefined()
   })
 
