@@ -128,14 +128,14 @@ describe('portfolio catalog', () => {
     expect(rail.text()).not.toContain('技术框架')
     expect(rail.text()).not.toContain('预览端')
     expect(clear.attributes('disabled')).toBeDefined()
-    expect(resultSummary.text()).toBe('共 7 个项目')
+    expect(resultSummary.text()).toBe('共 8 个项目')
 
     await rail.find('[data-presence-option="front"]').trigger('click')
     expect(clear.attributes('disabled')).toBeUndefined()
-    expect(resultSummary.text()).toBe('显示 7 个项目')
+    expect(resultSummary.text()).toBe('显示 8 个项目')
     await clear.trigger('click')
     expect(clear.attributes('disabled')).toBeDefined()
-    expect(resultSummary.text()).toBe('共 7 个项目')
+    expect(resultSummary.text()).toBe('共 8 个项目')
   })
 
   it('keeps keyboard focus and accessible pressed state stable during filter updates', async () => {
@@ -202,7 +202,7 @@ describe('portfolio catalog', () => {
   it('claims the entrance once per document at first committed presentation', async () => {
     const first = mountCatalog()
     expect(first.wrapper.find('.catalog-shell').classes()).toContain('is-first-entry')
-    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(7)
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(8)
 
     const firstCards = first.wrapper.findAll('.project-sample.is-entry-card')
     for (const card of firstCards) {
@@ -234,7 +234,7 @@ describe('portfolio catalog', () => {
 
     await reveal('loader-motion')
     expect(first.wrapper.find('.catalog-shell').classes()).toContain('is-first-entry')
-    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(7)
+    expect(first.wrapper.findAll('.project-sample.is-entry-card')).toHaveLength(8)
     first.wrapper.unmount()
 
     const second = mountCatalog()
@@ -264,11 +264,11 @@ describe('portfolio catalog', () => {
     delete window.__VCW_INITIAL_LOAD__
   })
 
-  it('renders seven confirmed projects with the concise Signal Desk copy', () => {
+  it('renders eight confirmed projects with the concise Signal Desk copy', () => {
     const { wrapper } = mountCatalog()
     const cards = wrapper.findAll('.project-sample')
 
-    expect(cards).toHaveLength(7)
+    expect(cards).toHaveLength(8)
     for (const project of portfolioProjects) {
       const card = wrapper.find(`[data-project-slug="${project.slug}"]`)
       expect(card.exists()).toBe(true)
@@ -348,8 +348,8 @@ describe('portfolio catalog', () => {
     expect(wrapper.text()).not.toContain('预览端')
 
     await wrapper.find('.rail-clear-button').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(7)
-    expect(resultSummary.text()).toContain('共 7 个项目')
+    expect(wrapper.findAll('.project-sample')).toHaveLength(8)
+    expect(resultSummary.text()).toContain('共 8 个项目')
     expect(search.element.value).toBe('')
     expect(category.element.value).toBe('')
     expect(subcategory.element.value).toBe('')
@@ -438,7 +438,7 @@ describe('portfolio catalog', () => {
     const resultsElement = results.element
 
     expect(results.exists()).toBe(true)
-    expect(results.findAll('.project-sample')).toHaveLength(7)
+    expect(results.findAll('.project-sample')).toHaveLength(8)
     await categorySelect.setValue('installation')
     expect(wrapper.findAll('.project-sample')).toHaveLength(1)
     expect(wrapper.find('.project-sample').attributes('data-project-slug')).toBe('smart-home-mall')
@@ -457,7 +457,7 @@ describe('portfolio catalog', () => {
       wrapper.findAll('.project-sample').map((card) => card.attributes('data-project-slug')),
     ).toEqual(['camping-gear-marketplace'])
     await wrapper.find('.rail-clear-button').trigger('click')
-    expect(wrapper.findAll('.project-sample')).toHaveLength(7)
+    expect(wrapper.findAll('.project-sample')).toHaveLength(8)
     expect(wrapper.emitted('filters-change')).toBeTruthy()
   })
 
