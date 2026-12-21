@@ -1,7 +1,11 @@
 import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs'
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path'
 
-import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+import {
+  getPreviewPublication,
+  isPreviewPublished,
+  portfolioProjects,
+} from '../apps/portfolio/src/data/projects.js'
 import { validateProjects } from '../apps/portfolio/src/data/validateProjects.js'
 
 const MIME_TYPES = {
@@ -119,14 +123,17 @@ export function getDemoPreviewRoutes({ workspaceRoot, projects = portfolioProjec
 
   return projects.flatMap((project) =>
     ['front', 'admin']
-      .filter((side) => project[side].available)
-      .map((side) => ({
-        entryPath: project[side].entryPath,
-        basePath: project[side].entryPath.replace(/\/$/, ''),
-        projectSlug: project.slug,
-        side,
-        distDir: resolve(root, 'demos', project.slug, side, 'dist'),
-      })),
+      .filter((side) => isPreviewPublished(project, side))
+      .map((side) => {
+        const preview = getPreviewPublication(project, side)
+        return {
+          entryPath: preview.entryPath,
+          basePath: preview.entryPath.replace(/\/$/, ''),
+          projectSlug: project.slug,
+          side,
+          distDir: resolve(root, 'demos', project.slug, side, 'dist'),
+        }
+      }),
   )
 }
 

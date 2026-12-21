@@ -14,15 +14,9 @@ const RouterLinkStub = {
 const sourceProject = portfolioProjects.find((project) => project.slug === 'pet-toy-store')
 const availableProject = {
   ...sourceProject,
-  front: {
-    available: true,
-    entryPath: '/demos/pet-toy-store/front/',
-    resetSupported: true,
-  },
-  admin: {
-    available: true,
-    entryPath: '/demos/pet-toy-store/admin/',
-    resetSupported: true,
+  previews: {
+    front: { ...sourceProject.previews.front },
+    admin: { ...sourceProject.previews.admin },
   },
 }
 
@@ -166,7 +160,10 @@ describe('demo preview host', () => {
   it('omits reset for unsupported demos and shows the assistive reason', () => {
     const project = {
       ...availableProject,
-      front: { ...availableProject.front, resetSupported: false },
+      previews: {
+        ...availableProject.previews,
+        front: { ...availableProject.previews.front, resetSupported: false },
+      },
     }
     const wrapper = mountPreview(project)
 

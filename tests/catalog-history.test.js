@@ -16,6 +16,7 @@ import {
   createPortfolioEntry,
   isValidFocusToken,
   isValidPortfolioEntry,
+  normalizeCatalogSnapshot,
   readPortfolioEntry,
   updatePortfolioEntry,
   writePortfolioEntry,
@@ -23,16 +24,19 @@ import {
 
 function createHistory(initialState = {}) {
   let state = initialState
+  const urls = []
   return {
     history: {
       get state() {
         return state
       },
       location: { href: 'https://portfolio.test/projects' },
-      replaceState(next) {
+      replaceState(next, _title, url) {
         state = structuredClone(next)
+        urls.push(url)
       },
     },
+    urls,
     setState(next) {
       state = structuredClone(next)
     },
@@ -48,17 +52,32 @@ function createEntry(route = { name: 'projects' }, patch = {}) {
   })
 }
 
+function legacyCatalog(overrides = {}) {
+  return {
+    version: 2,
+    search: '宠物',
+    businessType: '宠物零售',
+    framework: 'Vue 3',
+    previewSide: 'front',
+    scrollY: 420,
+    sourceSlug: 'pet-toy-store',
+    sourceViewport: { width: 2560, height: 1440 },
+    hasEnteredCatalog: true,
+    ...overrides,
+  }
+}
+
 describe('catalog history snapshots', () => {
-  it('keeps independent filter, scroll and source data on each catalog entry', () => {
+  it('keeps current independent filters, scroll, and source data without adding URL parameters', () => {
     const older = createHistory({ back: '/projects?page=1', current: '/projects', position: 1 })
     const newer = createHistory({ back: '/projects?page=2', current: '/projects', position: 2 })
 
     rememberCatalogState(
       {
         search: '宠物',
-        businessType: '宠物零售',
-        framework: 'Vue 3',
-        previewSide: 'front',
+        presence: ['front', 'admin'],
+        businessCategoryId: 'commerce',
+        businessSubcategoryId: 'pet-retail',
         scrollY: 420,
         sourceSlug: 'pet-toy-store',
         sourceViewport: { width: 2560, height: 1440 },
@@ -68,8 +87,9 @@ describe('catalog history snapshots', () => {
     rememberCatalogState(
       {
         search: '户外',
-        businessType: '户外露营',
-        previewSide: '',
+        presence: ['miniProgram'],
+        businessCategoryId: 'installation',
+        businessSubcategoryId: 'travel-gear',
         scrollY: 900,
         sourceSlug: 'camping-gear-marketplace',
         sourceViewport: { width: 390, height: 844 },
@@ -80,16 +100,17 @@ describe('catalog history snapshots', () => {
     expect(readCatalogMemory(older.history)).toMatchObject({
       version: CATALOG_SNAPSHOT_VERSION,
       search: '宠物',
-      businessType: '宠物零售',
-      framework: 'Vue 3',
-      previewSide: 'front',
+      presence: ['front', 'admin'],
+      businessCategoryId: 'commerce',
+      businessSubcategoryId: 'pet-retail',
       scrollY: 420,
       sourceSlug: 'pet-toy-store',
     })
     expect(readCatalogMemory(newer.history)).toMatchObject({
       search: '户外',
-      businessType: '户外露营',
-      previewSide: '',
+      presence: ['miniProgram'],
+      businessCategoryId: 'installation',
+      businessSubcategoryId: 'travel-gear',
       scrollY: 900,
       sourceSlug: 'camping-gear-marketplace',
     })
@@ -98,49 +119,127 @@ describe('catalog history snapshots', () => {
       current: '/projects',
       position: 1,
     })
+    expect(older.urls.at(-1)).toBe('https://portfolio.test/projects')
+    expect(newer.urls.at(-1)).toBe('https://portfolio.test/projects')
+    expect(JSON.stringify(older.history.state)).not.toContain('framework')
+    expect(JSON.stringify(older.history.state)).not.toContain('previewSide')
+    expect(JSON.stringify(older.history.state)).not.toContain('businessType')
   })
 
   it('uses only the entry attached to the requested history object', () => {
     const forward = createHistory()
     rememberCatalogState(
       {
-        previewSide: 'admin',
+        presence: ['admin'],
+        businessCategoryId: 'commerce',
+        businessSubcategoryId: 'pet-retail',
         scrollY: 640,
         sourceSlug: 'sports-marketplace-community',
       },
       forward.history,
     )
     const unrelated = createHistory()
-    rememberCatalogState({ previewSide: 'front', scrollY: 10 }, unrelated.history)
+    rememberCatalogState(
+      {
+        presence: ['front'],
+        businessCategoryId: 'community',
+        businessSubcategoryId: 'sports-retail',
+        scrollY: 10,
+      },
+      unrelated.history,
+    )
 
     expect(readCatalogMemory(forward.history)).toMatchObject({
-      previewSide: 'admin',
+      presence: ['admin'],
+      businessCategoryId: 'commerce',
+      businessSubcategoryId: 'pet-retail',
       scrollY: 640,
       sourceSlug: 'sports-marketplace-community',
     })
     expect(readCatalogMemory(createHistory().history)).toMatchObject({
       search: '',
-      previewSide: '',
+      presence: [],
+      businessCategoryId: '',
+      businessSubcategoryId: '',
       scrollY: 0,
       sourceSlug: '',
     })
   })
 
+  it('migrates a v2 snapshot by preserving only validated neutral fields', () => {
+    const entry = {
+      ...createEntry(),
+      catalog: legacyCatalog(),
+    }
+
+    expect(normalizeCatalogSnapshot(entry.catalog)).toEqual({
+      version: CATALOG_SNAPSHOT_VERSION,
+      search: '宠物',
+      presence: [],
+      businessCategoryId: '',
+      businessSubcategoryId: '',
+      scrollY: 420,
+      sourceSlug: 'pet-toy-store',
+      sourceViewport: { width: 2560, height: 1440 },
+      hasEnteredCatalog: true,
+    })
+    expect(readCatalogSnapshot({ [PORTFOLIO_ENTRY_KEY]: entry })).toEqual({
+      version: CATALOG_SNAPSHOT_VERSION,
+      search: '宠物',
+      presence: [],
+      businessCategoryId: '',
+      businessSubcategoryId: '',
+      scrollY: 420,
+      sourceSlug: 'pet-toy-store',
+      sourceViewport: { width: 2560, height: 1440 },
+      hasEnteredCatalog: true,
+    })
+  })
+
+  it('sanitizes stale current IDs field-by-field without resetting valid independent fields', () => {
+    const snapshot = {
+      ...createCatalogSnapshot({
+        search: '宠物',
+        presence: ['front'],
+        businessCategoryId: 'commerce',
+        businessSubcategoryId: 'pet-retail',
+      }),
+      presence: ['front', 'removed-side'],
+      businessCategoryId: 'removed-category',
+    }
+    const entry = { ...createEntry(), catalog: snapshot }
+
+    expect(isValidCatalogSnapshot(snapshot)).toBe(false)
+    expect(readCatalogSnapshot({ [PORTFOLIO_ENTRY_KEY]: entry })).toMatchObject({
+      search: '宠物',
+      presence: ['front'],
+      businessCategoryId: '',
+      businessSubcategoryId: 'pet-retail',
+    })
+  })
+
   it.each([
     null,
-    { version: 1 },
-    { version: CATALOG_SNAPSHOT_VERSION, scrollY: -1 },
-    { version: CATALOG_SNAPSHOT_VERSION, previewSide: 'unknown' },
-    { version: CATALOG_SNAPSHOT_VERSION, sourceSlug: 'Bad Slug!' },
-    { version: CATALOG_SNAPSHOT_VERSION, sourceViewport: { width: 0, height: 844 } },
-  ])('ignores a malformed or older snapshot instead of partially restoring it', (snapshot) => {
-    expect(isValidCatalogSnapshot(snapshot)).toBe(false)
-    expect(
-      readCatalogSnapshot({
-        [PORTFOLIO_ENTRY_KEY]: { catalog: snapshot },
-      }),
-    ).toBeNull()
-  })
+    {},
+    { version: 1, search: '旧值' },
+    { ...createCatalogSnapshot(), version: 99, search: '旧值' },
+    { ...createCatalogSnapshot(), presence: 'front', search: '旧值' },
+    { ...createCatalogSnapshot(), scrollY: -1, search: '旧值' },
+    { ...createCatalogSnapshot(), sourceSlug: 'Bad Slug!', search: '旧值' },
+    {
+      ...createCatalogSnapshot(),
+      sourceViewport: { width: 0, height: 844 },
+      search: '旧值',
+    },
+    legacyCatalog({ previewSide: 'unknown' }),
+    legacyCatalog({ framework: ['bad'] }),
+  ])(
+    'rejects malformed or unsupported snapshots instead of partially restoring them',
+    (snapshot) => {
+      expect(normalizeCatalogSnapshot(snapshot)).toBeNull()
+      expect(readCatalogSnapshot({ [PORTFOLIO_ENTRY_KEY]: { catalog: snapshot } })).toBeNull()
+    },
+  )
 
   it('keeps unrelated history state and reset removes only the catalog entry', () => {
     const entry = createHistory({ routerState: { current: '/projects' } })
@@ -189,13 +288,35 @@ describe('portfolio navigation entry records', () => {
       'catalog',
       (entry) => ({
         ...entry,
-        catalog: { ...createCatalogSnapshot(), previewSide: 'unknown' },
+        catalog: { ...createCatalogSnapshot(), presence: 'front' },
       }),
     ],
   ])('rejects a record with invalid %s instead of partially applying it', (_field, mutate) => {
     const entry = createEntry()
     expect(isValidPortfolioEntry(mutate(entry))).toBe(false)
     expect(readPortfolioEntry({ [PORTFOLIO_ENTRY_KEY]: mutate(entry) })).toBeNull()
+  })
+
+  it('upgrades a valid legacy catalog entry on read and preserves its neutral navigation fields', () => {
+    const entry = {
+      ...createEntry(),
+      catalog: legacyCatalog(),
+    }
+
+    expect(isValidPortfolioEntry(entry)).toBe(false)
+    expect(readPortfolioEntry({ [PORTFOLIO_ENTRY_KEY]: entry })).toMatchObject({
+      entryId: 'entry-one',
+      catalog: {
+        version: CATALOG_SNAPSHOT_VERSION,
+        search: '宠物',
+        presence: [],
+        businessCategoryId: '',
+        businessSubcategoryId: '',
+        scrollY: 420,
+        sourceSlug: 'pet-toy-store',
+        hasEnteredCatalog: true,
+      },
+    })
   })
 
   it('ignores legacy portfolioCatalog state and invalid fields during creation', () => {
@@ -222,6 +343,9 @@ describe('portfolio navigation entry records', () => {
     expect(entry.catalog).toMatchObject({
       version: CATALOG_SNAPSHOT_VERSION,
       search: '',
+      presence: [],
+      businessCategoryId: '',
+      businessSubcategoryId: '',
       scrollY: 0,
     })
   })
@@ -238,12 +362,23 @@ describe('portfolio navigation entry records', () => {
     const updated = updatePortfolioEntry(entry, {
       scrollY: 999_999_999,
       focus: { type: 'catalog-project', slug: 'pet-toy-store' },
-      catalog: { search: '宠物', previewSide: 'unknown' },
+      catalog: {
+        search: '宠物',
+        presence: ['front', 'removed-side'],
+        businessCategoryId: 'removed-category',
+        businessSubcategoryId: 'pet-retail',
+      },
     })
 
     expect(updated.scrollY).toBe(10_000_000)
     expect(updated.focus).toEqual({ type: 'catalog-project', slug: 'pet-toy-store' })
-    expect(updated.catalog.search).toBe('')
+    expect(updated.catalog).toMatchObject({
+      search: '宠物',
+      presence: ['front'],
+      businessCategoryId: '',
+      businessSubcategoryId: 'pet-retail',
+      scrollY: 10_000_000,
+    })
   })
 })
 

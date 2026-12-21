@@ -3,7 +3,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { portfolioProjects } from '../apps/portfolio/src/data/projects.js'
+import {
+  isPreviewPublished,
+  portfolioProjects,
+} from '../apps/portfolio/src/data/projects.js'
 import { validateProjects } from '../apps/portfolio/src/data/validateProjects.js'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -63,7 +66,7 @@ export function getDevBuildTargets({
 
   for (const project of projects) {
     for (const side of ['front', 'admin']) {
-      if (!project[side].available) {
+      if (!isPreviewPublished(project, side)) {
         continue
       }
       targets.push({

@@ -184,9 +184,9 @@ async function readRailState(page, selector) {
         brand: readRect('.rail-brand'),
         author: readRect('.author-entry'),
         search: readRect('.rail-search-field'),
-        business: readBounds(selects[0]?.closest('.rail-field')),
-        framework: readBounds(selects[1]?.closest('.rail-field')),
-        previewSide: readRect('.side-filter-field'),
+        category: readBounds(selects[0]?.closest('.rail-field')),
+        subcategory: readBounds(selects[1]?.closest('.rail-field')),
+        presence: readRect('.existence-filter-field'),
         clear: readRect('.rail-clear-button'),
         note: readRect('.rail-note'),
       },
@@ -199,7 +199,7 @@ async function readRailState(page, selector) {
         searchLabel: readTextStyle(rail.querySelector('.rail-search-heading label')),
         searchInput: readTextStyle(rail.querySelector('.rail-input-shell input')),
         select: readTextStyle(rail.querySelector('.rail-select-shell select')),
-        sideOption: readTextStyle(rail.querySelector('.side-option')),
+        existenceOption: readTextStyle(rail.querySelector('.existence-option')),
         clear: readTextStyle(rail.querySelector('.rail-clear-button')),
         noteTitle: readTextStyle(rail.querySelector('.rail-note strong')),
         noteCopy: readTextStyle(rail.querySelector('.rail-note p')),
@@ -215,7 +215,7 @@ async function readRailState(page, selector) {
       selectOptions: selects.map((select) =>
         [...select.options].map((option) => option.textContent.trim()),
       ),
-      sideOptions: [...rail.querySelectorAll('.side-option')].map((option) => ({
+      presenceOptions: [...rail.querySelectorAll('[data-presence-option]')].map((option) => ({
         label: option.textContent.trim(),
         pressed: option.getAttribute('aria-pressed'),
       })),
@@ -296,14 +296,14 @@ for (const viewport of viewports) {
     await expect(initialRail).toBeVisible()
     await expect(initialRail).toHaveAttribute('inert', '')
     await expect(initialRail).toHaveAttribute('aria-hidden', 'true')
-    await expect(initialRail.locator('.author-entry-copy strong')).toHaveText('Hi-NMY')
+    await expect(initialRail.locator('.author-entry-copy strong')).toHaveText('niuniubumadaima')
     await expect(initialRail.locator('.author-entry-copy small')).toHaveText('项目作者 / 独立开发')
     await expect(initialRail.locator('input[type="search"]')).toHaveAttribute(
       'placeholder',
       '输入项目标题',
     )
     await expect(initialRail.locator('.rail-select-shell select')).toHaveCount(2)
-    await expect(initialRail.locator('[data-side-option]')).toHaveCount(4)
+    await expect(initialRail.locator('[data-presence-option]')).toHaveCount(3)
     await expect(initialRail.locator('.rail-note p')).toHaveText(
       '数据mock，加载缓慢请耐心等待，所有项目都有真实后端实现，未实现内容会有特殊标记',
     )
@@ -385,7 +385,7 @@ for (const viewport of viewports) {
     expect(layout.stages.bottom).toBeLessThanOrEqual(viewport.height)
     expect(layout.activeOpacity).toBeGreaterThan(layout.inactiveOpacity)
     expect(layout.hasInfiniteAnimation).toBe(false)
-    expect(staticRail.avatarSrc).toMatch(/\/assets\/images\/author\/hi-nmy-github-avatar\.png$/)
+    expect(staticRail.avatarSrc).toMatch(/\/assets\/images\/author\/avatar\.png$/)
     expect(staticRail.avatarWidth).toBeGreaterThan(0)
     expect(staticRail.scrollWidth).toBeLessThanOrEqual(staticRail.clientWidth)
     const staticDock = await initialRail.locator('.rail-bottom').boundingBox()
@@ -426,7 +426,7 @@ for (const viewport of viewports) {
       searchPlaceholder: staticRail.searchPlaceholder,
       selectedValues: staticRail.selectedValues,
       selectOptions: staticRail.selectOptions,
-      sideOptions: staticRail.sideOptions,
+      presenceOptions: staticRail.presenceOptions,
       resultSummary: staticRail.resultSummary,
       noteTitle: staticRail.noteTitle,
       note: staticRail.note,
@@ -808,10 +808,7 @@ for (const viewport of viewports) {
       await expect.poll(() => held.wasHeld()).toBe(true)
       await expect(page.locator('#portfolio-load-screen')).toHaveClass(/is-visible/)
       const initialAvatar = page.locator('#portfolio-initial-rail .author-entry img')
-      await expect(initialAvatar).toHaveAttribute(
-        'src',
-        '/assets/images/author/hi-nmy-github-avatar.png',
-      )
+      await expect(initialAvatar).toHaveAttribute('src', '/assets/images/author/avatar.png')
       await expect
         .poll(() => initialAvatar.evaluate((image) => image.complete && image.naturalWidth > 0))
         .toBe(true)
@@ -1017,8 +1014,8 @@ test('starts only the right-side card entrance with the load-screen reveal and n
   if (await page.locator('.mobile-filter-toggle').isVisible()) {
     await page.locator('.mobile-filter-toggle').click()
   }
-  await page.locator('.rail-select-shell select').first().selectOption({ label: '电商商城' })
-  await page.locator('.rail-select-shell select').first().selectOption({ label: '全部业务' })
+  await page.locator('#catalog-business-category').selectOption('commerce')
+  await page.locator('#catalog-business-category').selectOption('')
   await page
     .locator('.project-sample[data-project-slug="pet-toy-store"] .project-card-link')
     .click()

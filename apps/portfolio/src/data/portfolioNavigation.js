@@ -1,8 +1,14 @@
+import { BUSINESS_CATEGORIES, BUSINESS_SUBCATEGORIES, PRESENCE_OPTIONS } from './projects.js'
+
 export const PORTFOLIO_ENTRY_VERSION = 2
 export const PORTFOLIO_ENTRY_KEY = 'portfolioEntry'
-export const CATALOG_SNAPSHOT_VERSION = 2
+export const CATALOG_SNAPSHOT_VERSION = 3
 
-const CATALOG_PREVIEW_SIDES = new Set(['', 'front', 'admin', 'both'])
+const LEGACY_CATALOG_SNAPSHOT_VERSION = 2
+const LEGACY_PREVIEW_SIDES = new Set(['', 'front', 'admin', 'both'])
+const PRESENCE_IDS = new Set(PRESENCE_OPTIONS.map((option) => option.id))
+const CATEGORY_IDS = new Set(BUSINESS_CATEGORIES.map((option) => option.id))
+const SUBCATEGORY_IDS = new Set(BUSINESS_SUBCATEGORIES.map((option) => option.id))
 const ROUTE_NAMES = new Set(['projects', 'project', 'preview', 'index', 'not-found'])
 const FOCUS_TYPES = new Set([
   'catalog-project',
@@ -45,30 +51,120 @@ export function isValidCatalogSnapshot(value) {
   if (!isRecord(value) || value.version !== CATALOG_SNAPSHOT_VERSION) {
     return false
   }
+  const normalized = normalizeCurrentCatalogSnapshot(value)
+  return Boolean(
+    normalized &&
+    normalized.search === value.search &&
+    normalized.presence.length === value.presence.length &&
+    normalized.presence.every((id, index) => id === value.presence[index]) &&
+    normalized.businessCategoryId === value.businessCategoryId &&
+    normalized.businessSubcategoryId === value.businessSubcategoryId &&
+    normalized.scrollY === value.scrollY &&
+    normalized.sourceSlug === value.sourceSlug &&
+    normalized.hasEnteredCatalog === value.hasEnteredCatalog,
+  )
+}
+
+function createNeutralCatalogSnapshot() {
+  return {
+    version: CATALOG_SNAPSHOT_VERSION,
+    search: '',
+    presence: [],
+    businessCategoryId: '',
+    businessSubcategoryId: '',
+    scrollY: 0,
+    sourceSlug: '',
+    sourceViewport: { width: 0, height: 0 },
+    hasEnteredCatalog: false,
+  }
+}
+
+function normalizeNeutralFields(value) {
+  if (!isRecord(value)) {
+    return null
+  }
   if (
     typeof value.search !== 'string' ||
-    typeof value.businessType !== 'string' ||
-    typeof value.framework !== 'string' ||
-    !CATALOG_PREVIEW_SIDES.has(value.previewSide) ||
     typeof value.scrollY !== 'number' ||
     !Number.isFinite(value.scrollY) ||
     value.scrollY < 0 ||
     typeof value.hasEnteredCatalog !== 'boolean' ||
     typeof value.sourceSlug !== 'string' ||
-    (value.sourceSlug && !isValidSlug(value.sourceSlug))
+    (value.sourceSlug && !isValidSlug(value.sourceSlug)) ||
+    !isValidViewport(value.sourceViewport)
   ) {
-    return false
+    return null
   }
-  return isValidViewport(value.sourceViewport)
+  return {
+    search: value.search,
+    scrollY: Math.min(MAX_SCROLL_Y, value.scrollY),
+    sourceSlug: value.sourceSlug,
+    sourceViewport: { ...value.sourceViewport },
+    hasEnteredCatalog: value.hasEnteredCatalog,
+  }
+}
+
+function normalizeCurrentCatalogSnapshot(value) {
+  const neutral = normalizeNeutralFields(value)
+  if (
+    !neutral ||
+    !Array.isArray(value.presence) ||
+    !value.presence.every((id) => typeof id === 'string') ||
+    typeof value.businessCategoryId !== 'string' ||
+    typeof value.businessSubcategoryId !== 'string'
+  ) {
+    return null
+  }
+  return {
+    version: CATALOG_SNAPSHOT_VERSION,
+    ...neutral,
+    presence: [...new Set(value.presence.filter((id) => PRESENCE_IDS.has(id)))],
+    businessCategoryId: CATEGORY_IDS.has(value.businessCategoryId) ? value.businessCategoryId : '',
+    businessSubcategoryId: SUBCATEGORY_IDS.has(value.businessSubcategoryId)
+      ? value.businessSubcategoryId
+      : '',
+  }
+}
+
+function migrateLegacyCatalogSnapshot(value) {
+  const neutral = normalizeNeutralFields(value)
+  if (
+    !neutral ||
+    typeof value.businessType !== 'string' ||
+    typeof value.framework !== 'string' ||
+    !LEGACY_PREVIEW_SIDES.has(value.previewSide)
+  ) {
+    return null
+  }
+  return {
+    version: CATALOG_SNAPSHOT_VERSION,
+    ...neutral,
+    presence: [],
+    businessCategoryId: '',
+    businessSubcategoryId: '',
+  }
+}
+
+export function normalizeCatalogSnapshot(value) {
+  if (!isRecord(value)) {
+    return null
+  }
+  if (value.version === CATALOG_SNAPSHOT_VERSION) {
+    return normalizeCurrentCatalogSnapshot(value)
+  }
+  if (value.version === LEGACY_CATALOG_SNAPSHOT_VERSION) {
+    return migrateLegacyCatalogSnapshot(value)
+  }
+  return null
 }
 
 export function createCatalogSnapshot(patch = {}) {
   const candidate = {
     version: CATALOG_SNAPSHOT_VERSION,
     search: '',
-    businessType: '',
-    framework: '',
-    previewSide: '',
+    presence: [],
+    businessCategoryId: '',
+    businessSubcategoryId: '',
     scrollY: 0,
     sourceSlug: '',
     sourceViewport: { width: 0, height: 0 },
@@ -78,18 +174,19 @@ export function createCatalogSnapshot(patch = {}) {
   if (isRecord(patch.sourceViewport)) {
     candidate.sourceViewport = { ...patch.sourceViewport }
   }
-  return isValidCatalogSnapshot(candidate)
-    ? cloneCatalogSnapshot(candidate)
-    : createCatalogSnapshot()
+  if (Array.isArray(patch.presence)) {
+    candidate.presence = [...patch.presence]
+  }
+  return normalizeCurrentCatalogSnapshot(candidate) ?? createNeutralCatalogSnapshot()
 }
 
 export function cloneCatalogSnapshot(snapshot) {
   return {
     version: snapshot.version,
     search: snapshot.search,
-    businessType: snapshot.businessType,
-    framework: snapshot.framework,
-    previewSide: snapshot.previewSide,
+    presence: [...snapshot.presence],
+    businessCategoryId: snapshot.businessCategoryId,
+    businessSubcategoryId: snapshot.businessSubcategoryId,
     scrollY: snapshot.scrollY,
     sourceSlug: snapshot.sourceSlug,
     sourceViewport: { ...snapshot.sourceViewport },
@@ -178,7 +275,11 @@ function clampScrollY(value) {
   return Math.min(MAX_SCROLL_Y, Math.max(0, value))
 }
 
-export function isValidPortfolioEntry(value, expectedRoute = null) {
+function isValidPortfolioEntryShape(
+  value,
+  expectedRoute = null,
+  catalogValidator = isValidCatalogSnapshot,
+) {
   if (
     !isRecord(value) ||
     value.version !== PORTFOLIO_ENTRY_VERSION ||
@@ -205,13 +306,17 @@ export function isValidPortfolioEntry(value, expectedRoute = null) {
     return false
   }
   if (value.route.name === 'projects') {
-    if (!isValidCatalogSnapshot(value.catalog)) {
+    if (!catalogValidator(value.catalog)) {
       return false
     }
   } else if (value.catalog !== null) {
     return false
   }
   return !expectedRoute || isSameRouteIdentity(value.route, expectedRoute)
+}
+
+export function isValidPortfolioEntry(value, expectedRoute = null) {
+  return isValidPortfolioEntryShape(value, expectedRoute)
 }
 
 export function clonePortfolioEntry(entry) {
@@ -245,9 +350,7 @@ export function createPortfolioEntry({
 
   const nextCatalog =
     normalizedRoute.name === 'projects'
-      ? isValidCatalogSnapshot(catalog)
-        ? cloneCatalogSnapshot(catalog)
-        : createCatalogSnapshot()
+      ? (normalizeCatalogSnapshot(catalog) ?? createCatalogSnapshot())
       : null
   const nextScrollY = nextCatalog ? nextCatalog.scrollY : clampScrollY(scrollY)
   const entry = {
@@ -291,17 +394,36 @@ export function updatePortfolioEntry(entry, patch = {}) {
     if (isRecord(patch.catalog.sourceViewport)) {
       candidate.sourceViewport = { ...patch.catalog.sourceViewport }
     }
-    if (isValidCatalogSnapshot(candidate)) {
-      next.catalog = cloneCatalogSnapshot(candidate)
+    const normalizedCatalog = normalizeCatalogSnapshot(candidate)
+    if (normalizedCatalog) {
+      next.catalog = normalizedCatalog
       next.scrollY = next.catalog.scrollY
     }
   }
   return isValidPortfolioEntry(next) ? next : null
 }
 
+function normalizePortfolioEntry(value, expectedRoute = null) {
+  if (
+    !isValidPortfolioEntryShape(value, expectedRoute, (catalog) =>
+      Boolean(normalizeCatalogSnapshot(catalog)),
+    )
+  ) {
+    return null
+  }
+  const normalized = {
+    ...value,
+    route: { ...value.route },
+    predecessor: clonePredecessor(value.predecessor),
+    focus: cloneFocusToken(value.focus),
+    catalog: value.route.name === 'projects' ? normalizeCatalogSnapshot(value.catalog) : null,
+  }
+  return isValidPortfolioEntry(normalized, expectedRoute) ? clonePortfolioEntry(normalized) : null
+}
+
 export function readPortfolioEntry(historyState, expectedRoute = null) {
   const entry = historyState?.[PORTFOLIO_ENTRY_KEY]
-  return isValidPortfolioEntry(entry, expectedRoute) ? clonePortfolioEntry(entry) : null
+  return normalizePortfolioEntry(entry, expectedRoute)
 }
 
 export function writePortfolioEntry(
@@ -360,10 +482,11 @@ export function createPortfolioNavigationLedger({
   }
 
   function adopt(entry) {
-    if (!isValidPortfolioEntry(entry)) {
+    const normalizedEntry = normalizePortfolioEntry(entry)
+    if (!normalizedEntry) {
       return null
     }
-    const next = clonePortfolioEntry(entry)
+    const next = normalizedEntry
     entries.set(next.entryId, next)
     currentEntryId = next.entryId
     return clonePortfolioEntry(next)
