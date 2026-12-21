@@ -103,6 +103,37 @@ describe('workspace build collector', () => {
     expect(existsSync(join(root, 'dist/demos/pet-toy-store/front/front/index.html'))).toBe(false)
   })
 
+  it('collects furniture front and admin alongside pet toy without cross-namespace copies', () => {
+    const root = fixtureWorkspace()
+    const projects = portfolioProjects.filter((item) => item.previews.front.available)
+    for (const project of projects) {
+      for (const side of ['front', 'admin']) {
+        const output = join(root, 'demos', project.slug, side, 'dist')
+        mkdirSync(output, { recursive: true })
+        writeFileSync(join(output, 'index.html'), `<div>${project.slug}-${side}</div>`)
+      }
+    }
+
+    const result = collectWorkspaceBuild({
+      workspaceRoot: root,
+      outputDir: join(root, 'dist'),
+      portfolioOutput: join(root, 'apps/portfolio/dist'),
+      projects,
+    })
+
+    expect(result.demoCount).toBe(4)
+    for (const project of projects) {
+      for (const side of ['front', 'admin']) {
+        expect(
+          existsSync(join(root, 'dist/demos', project.slug, side, 'index.html')),
+        ).toBe(true)
+      }
+    }
+    expect(existsSync(join(root, 'dist/demos/furniture-home-store/front/admin/index.html'))).toBe(
+      false,
+    )
+  })
+
   it('rejects duplicate or unsafe deployment paths', () => {
     const root = fixtureWorkspace()
     const project = availableProject()

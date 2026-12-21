@@ -7,11 +7,13 @@ import {
 } from '../tools/dev-workspace.mjs'
 
 describe('root development workflow', () => {
-  it('builds the shared runtime before both available pet toy demos', () => {
+  it('builds the shared runtime before every published demo side', () => {
     const targets = getDevBuildTargets()
 
     expect(targets.map((target) => target.workspace)).toEqual([
       '@vibe-coding-wiki/mock-runtime',
+      '@vibe-coding-wiki/furniture-home-store-front',
+      '@vibe-coding-wiki/furniture-home-store-admin',
       '@vibe-coding-wiki/pet-toy-store-front',
       '@vibe-coding-wiki/pet-toy-store-admin',
     ])
@@ -21,7 +23,9 @@ describe('root development workflow', () => {
     const run = vi.fn().mockReturnValueOnce({ status: 0 }).mockReturnValueOnce({ status: 7 })
     const log = vi.fn()
 
-    expect(() => buildDevPreviews({ run, log })).toThrow('Build failed for pet-toy-store front')
+    expect(() => buildDevPreviews({ run, log })).toThrow(
+      'Build failed for furniture-home-store front',
+    )
     expect(run).toHaveBeenCalledTimes(2)
   })
 

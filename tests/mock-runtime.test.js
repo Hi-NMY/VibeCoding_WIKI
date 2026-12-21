@@ -69,6 +69,34 @@ describe('mock runtime', () => {
     })
   })
 
+  it('delegates unmatched paths to a previously installed mock runtime', async () => {
+    const first = installMockRuntime({
+      seed: { label: 'first' },
+      handlers: [
+        {
+          method: 'GET',
+          path: '/api/first',
+          handle: ({ state }) => ({ body: state }),
+        },
+      ],
+    })
+    runtimes.push(first)
+    const second = installMockRuntime({
+      seed: { label: 'second' },
+      handlers: [
+        {
+          method: 'GET',
+          path: '/api/second',
+          handle: ({ state }) => ({ body: state }),
+        },
+      ],
+    })
+    runtimes.push(second)
+
+    expect(await (await fetch('/api/first')).json()).toEqual({ label: 'first' })
+    expect(await (await fetch('/api/second')).json()).toEqual({ label: 'second' })
+  })
+
   it('matches path parameters and persists mutations across a runtime rebuild', async () => {
     const values = new Map()
     const storage = {

@@ -176,16 +176,16 @@ for (const viewport of viewports) {
     const front = page.locator('[data-presence-option="front"]')
     await pressActivation(front, 'Space')
     await expect(front).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.locator('.result-summary')).toHaveText('显示 7 个项目')
+    await expect(page.locator('.result-summary')).toHaveText('显示 8 个项目')
     await pressActivation(front, 'Enter')
     await expect(front).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.locator('.result-summary')).toHaveText('共 7 个项目')
+    await expect(page.locator('.result-summary')).toHaveText('共 8 个项目')
 
     const admin = page.locator('[data-presence-option="admin"]')
     const miniProgram = page.locator('[data-presence-option="miniProgram"]')
     await pressActivation(front, 'Space')
     await pressActivation(admin, 'Space')
-    await expect(page.locator('.project-sample')).toHaveCount(7)
+    await expect(page.locator('.project-sample')).toHaveCount(8)
     await miniProgram.tap()
     await expect(front).toHaveAttribute('aria-pressed', 'true')
     await expect(admin).toHaveAttribute('aria-pressed', 'true')
@@ -193,7 +193,7 @@ for (const viewport of viewports) {
     await expect(page.locator('.catalog-empty')).toBeVisible()
     await expect(page.locator('.result-summary')).toHaveText('显示 0 个项目')
     await page.locator('.rail-clear-button').tap()
-    await expect(page.locator('.project-sample')).toHaveCount(7)
+    await expect(page.locator('.project-sample')).toHaveCount(8)
 
     const search = page.locator('input[type="search"]')
     await search.focus()
@@ -201,7 +201,7 @@ for (const viewport of viewports) {
     await expect(page.locator('.project-sample')).toHaveCount(1)
     expect(await search.evaluate((element) => document.activeElement === element)).toBe(true)
     await search.fill('')
-    await expect(page.locator('.project-sample')).toHaveCount(7)
+    await expect(page.locator('.project-sample')).toHaveCount(8)
 
     const category = page.locator('#catalog-business-category')
     const subcategory = page.locator('#catalog-business-subcategory')
@@ -220,12 +220,12 @@ for (const viewport of viewports) {
     await category.selectOption('')
     await expect(page.locator('.project-sample')).toHaveCount(1)
     await subcategory.selectOption('')
-    await expect(page.locator('.project-sample')).toHaveCount(7)
+    await expect(page.locator('.project-sample')).toHaveCount(8)
 
     await miniProgram.tap()
     await expect(page.locator('.catalog-empty')).toBeVisible()
     await page.locator('.rail-clear-button').tap()
-    await expect(page.locator('.project-sample')).toHaveCount(7)
+    await expect(page.locator('.project-sample')).toHaveCount(8)
     await expect(miniProgram).toHaveAttribute('aria-pressed', 'false')
     await expect(
       page.locator(
@@ -257,7 +257,7 @@ for (const viewport of viewports) {
           }
         }),
       )
-    expect(catalogTagLayout).toHaveLength(7)
+    expect(catalogTagLayout).toHaveLength(8)
     expect(catalogTagLayout.every((entry) => entry.contained && !entry.overflow)).toBe(true)
     expect(catalogTagLayout.every((entry) => entry.tags.join('|') === 'C端|管理后台')).toBe(true)
     if (viewport.width <= 900) {
@@ -347,10 +347,10 @@ for (const viewport of viewports) {
     const restoredFrames = await page.evaluate(() => window.__filterTimeline.captureFrames(4))
     for (const frame of restoredFrames) {
       expectSynchronousFrame(frame, baseline)
-      expect(frame.cards).toBe(7)
+      expect(frame.cards).toBe(8)
       expect(frame.empty).toBe(false)
       expect(frame.minCardOpacity).toBeGreaterThanOrEqual(0.99)
-      expect(frame.summary).toBe('共 7 个项目')
+      expect(frame.summary).toBe('共 8 个项目')
     }
 
     const search = page.locator('input[type="search"]')
@@ -388,9 +388,9 @@ for (const viewport of viewports) {
     }
     const settled = timeline.frames.at(-1)
     expect(settled).toMatchObject({
-      cards: 7,
+      cards: 8,
       empty: false,
-      summary: '共 7 个项目',
+      summary: '共 8 个项目',
     })
     expect(timeline.scrollCalls).toBe(0)
     expect(timeline.longTasks).toEqual([])

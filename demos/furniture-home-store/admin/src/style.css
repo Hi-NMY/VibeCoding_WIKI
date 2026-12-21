@@ -1,0 +1,96 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: #2d2318;
+  background: #f4f0ec;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #2d2318;
+  background: #f4f0ec;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  border: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  color: #fbf8f4;
+  background: #7a563d;
+}
+
+.el-tag.el-zoom-in-center-enter-active,
+.el-tag.el-zoom-in-center-leave-active {
+  transition: opacity 160ms ease !important;
+}
+
+.el-tag.el-zoom-in-center-enter-from,
+.el-tag.el-zoom-in-center-leave-to {
+  opacity: 0;
+  transform: none !important;
+}
+
+img.image-state-loading {
+  background: linear-gradient(100deg, #ebe3da 20%, #f7f2ec 45%, #ebe3da 70%);
+  background-size: 220% 100%;
+  animation: image-state-shimmer 1.2s ease-in-out infinite;
+}
+
+img.image-state-error {
+  background: #ebe3da;
+}
+
+@keyframes image-state-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-tag.el-zoom-in-center-enter-active,
+  .el-tag.el-zoom-in-center-leave-active {
+    transition: opacity 120ms ease !important;
+  }
+
+  img.image-state-loading {
+    animation: none;
+  }
+}
