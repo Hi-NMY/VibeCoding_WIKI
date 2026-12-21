@@ -30,6 +30,7 @@ import { createPortfolioInitialShellTokens } from '../tools/portfolio-initial-sh
 const maintainedSlugs = [
   'camping-gear-marketplace',
   'cultural-creative-mall',
+  'furniture-home-store',
   'home-textile-factory-store',
   'pet-toy-store',
   'smart-home-mall',
@@ -38,11 +39,11 @@ const maintainedSlugs = [
 ]
 
 describe('versioned portfolio project configuration', () => {
-  it('keeps seven unique maintained project records in configured order', () => {
+  it('keeps eight unique maintained project records in configured order', () => {
     expect(PORTFOLIO_CONFIG.version).toBe(1)
     expect(PORTFOLIO_CONFIG_VERSION).toBe(1)
     expect(portfolioProjects.map((project) => project.slug)).toEqual(maintainedSlugs)
-    expect(new Set(portfolioProjects.map((project) => project.slug)).size).toBe(7)
+    expect(new Set(portfolioProjects.map((project) => project.slug)).size).toBe(8)
   })
 
   it('defines stable unique taxonomy and presence IDs', () => {
@@ -85,17 +86,56 @@ describe('versioned portfolio project configuration', () => {
     }
   })
 
-  it('publishes previews only for the pet toy store while preserving explicit existence', () => {
+  it('publishes furniture and pet toy previews while preserving explicit existence', () => {
     const published = portfolioProjects.flatMap((project) =>
       Object.entries(project.previews)
         .filter(([, preview]) => preview.available)
         .map(([side]) => `${project.slug}:${side}`),
     )
 
-    expect(published).toEqual(['pet-toy-store:front', 'pet-toy-store:admin'])
+    expect(published).toEqual([
+      'furniture-home-store:front',
+      'furniture-home-store:admin',
+      'pet-toy-store:front',
+      'pet-toy-store:admin',
+    ])
     expect(portfolioProjects.every((project) => project.presence.front === true)).toBe(true)
     expect(portfolioProjects.every((project) => project.presence.admin === true)).toBe(true)
     expect(portfolioProjects.every((project) => project.presence.miniProgram === false)).toBe(true)
+  })
+
+  it('publishes the source-grounded furniture record at both exact entries', () => {
+    const project = portfolioProjects.find((item) => item.slug === 'furniture-home-store')
+
+    expect(project).toMatchObject({
+      slug: 'furniture-home-store',
+      title: '栖居家居｜家具商城独立网站',
+      updatedAt: '2026-12-22',
+      businessCategoryIds: ['commerce'],
+      businessSubcategoryId: 'furniture-retail',
+      presence: { front: true, admin: true, miniProgram: false },
+      previews: {
+        front: {
+          available: true,
+          entryPath: '/demos/furniture-home-store/front/',
+          resetSupported: true,
+        },
+        admin: {
+          available: true,
+          entryPath: '/demos/furniture-home-store/admin/',
+          resetSupported: true,
+        },
+      },
+      screenshot: '/assets/images/projects/furniture-home-store.png',
+      screenshotAlt: '栖居家居真实 C 端首页',
+      theme: { accent: '#7A563D', surface: '#F4F0EC', ink: '#2D2318' },
+    })
+    expect(project.frameworks).toEqual(
+      expect.arrayContaining(['Vue 3', 'Element Plus', 'Spring Boot 3', 'MySQL 8', 'Redis']),
+    )
+    expect(project.features).toEqual(
+      expect.arrayContaining(['空间场景选品', 'SKU 尺寸与库存', '普通配送与送装一体']),
+    )
   })
 
   it('projects one changed configured fact into every consumer without a second list', () => {

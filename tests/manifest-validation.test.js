@@ -14,7 +14,7 @@ import {
 } from '../apps/portfolio/src/data/validateProjects.js'
 
 function project(overrides = {}) {
-  const source = portfolioProjects[3]
+  const source = portfolioProjects.find((item) => item.slug === 'pet-toy-store')
   return {
     ...source,
     frameworks: [...source.frameworks],
@@ -50,6 +50,7 @@ describe('portfolio configuration validation', () => {
     expect(portfolioProjects.map((item) => item.slug).sort()).toEqual([
       'camping-gear-marketplace',
       'cultural-creative-mall',
+      'furniture-home-store',
       'home-textile-factory-store',
       'pet-toy-store',
       'smart-home-mall',
@@ -66,7 +67,7 @@ describe('portfolio configuration validation', () => {
     )
   })
 
-  it('keeps C端 and 管理后台 existence true for every project while only pet toy publishes previews', () => {
+  it('keeps C端 and 管理后台 existence true for every project while furniture and pet toy publish previews', () => {
     expect(portfolioProjects.every((item) => item.presence.front)).toBe(true)
     expect(portfolioProjects.every((item) => item.presence.admin)).toBe(true)
     expect(portfolioProjects.every((item) => !item.presence.miniProgram)).toBe(true)
@@ -76,7 +77,12 @@ describe('portfolio configuration validation', () => {
           .filter(([, preview]) => preview.available)
           .map(([side]) => `${item.slug}:${side}`),
       ),
-    ).toEqual(['pet-toy-store:front', 'pet-toy-store:admin'])
+    ).toEqual([
+      'furniture-home-store:front',
+      'furniture-home-store:admin',
+      'pet-toy-store:front',
+      'pet-toy-store:admin',
+    ])
   })
 
   it('accepts one complete project with independent existence and preview records', () => {

@@ -266,7 +266,7 @@ describe('portfolio initial load document', () => {
 
     expect(rail.querySelector('input[type="search"]').value).toBe('')
     expect(rail.querySelectorAll('.rail-select-shell select')[0].value).toBe('')
-    expect(rail.querySelector('.result-summary').textContent).toBe('共 7 个项目')
+    expect(rail.querySelector('.result-summary').textContent).toBe('共 8 个项目')
     expect(rail.querySelector('.rail-clear-button').disabled).toBe(true)
     dom.window.close()
   })

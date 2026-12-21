@@ -13,7 +13,12 @@ const origin = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['dev-pet-toy.spec.js', 'portfolio-initial-load.spec.js', 'portfolio-filters.spec.js'],
+  testMatch: [
+    'dev-pet-toy.spec.js',
+    'dev-furniture-home-store.spec.js',
+    'portfolio-initial-load.spec.js',
+    'portfolio-filters.spec.js',
+  ],
   fullyParallel: false,
   workers: 1,
   timeout: 120_000,

@@ -5,7 +5,7 @@ export const PORTFOLIO_MOCK_NOTICE =
 
 /**
  * @typedef {'commerce' | 'marketplace' | 'community' | 'brand-factory' | 'installation' | 'outdoor-commerce'} BusinessCategoryId
- * @typedef {'outdoor-camping' | 'cultural-creative' | 'home-textile' | 'pet-retail' | 'smart-home' | 'sports-retail' | 'travel-gear'} BusinessSubcategoryId
+ * @typedef {'outdoor-camping' | 'cultural-creative' | 'furniture-retail' | 'home-textile' | 'pet-retail' | 'smart-home' | 'sports-retail' | 'travel-gear'} BusinessSubcategoryId
  * @typedef {'front' | 'admin' | 'miniProgram'} PresenceId
  * @typedef {'front' | 'admin'} PreviewSideId
  */
@@ -75,6 +75,7 @@ export const BUSINESS_CATEGORIES = Object.freeze([
 export const BUSINESS_SUBCATEGORIES = Object.freeze([
   option('outdoor-camping', '户外露营'),
   option('cultural-creative', '文化创意'),
+  option('furniture-retail', '家具零售'),
   option('home-textile', '家纺零售'),
   option('pet-retail', '宠物零售'),
   option('smart-home', '智能家居'),
@@ -158,6 +159,55 @@ export const PORTFOLIO_CONFIG = Object.freeze({
       screenshot: '/assets/images/projects/cultural-creative-mall.png',
       screenshotAlt: '文创新城真实 C 端首页',
       theme: Object.freeze({ accent: '#FFB5A7', surface: '#FFF8F0', ink: '#5B403F' }),
+    },
+    {
+      slug: 'furniture-home-store',
+      title: '栖居家居｜家具商城独立网站',
+      summary:
+        '单商家自营家具商城，围绕客厅、卧室、餐厅与书房场景组织标准家具选购，覆盖 SKU 与库存、搭配提案、普通配送或送装一体、模拟支付退款、履约验收、评价、退货退款和免费维修，并提供商品、订单、售后、内容与经营数据管理。',
+      cardSummary: '场景化家具商城，打通 SKU 选品、送装履约与售后。',
+      updatedAt: '2026-12-22',
+      frameworks: Object.freeze([
+        'Vue 3',
+        'Vite',
+        'Pinia',
+        'Vue Router',
+        'Tailwind CSS',
+        'Element Plus',
+        'ECharts',
+        'GSAP',
+        'Spring Boot 3',
+        'MyBatis',
+        'MySQL 8',
+        'Redis',
+      ]),
+      features: Object.freeze([
+        '空间场景选品',
+        '多维筛选与同品类对比',
+        'SKU 尺寸与库存',
+        '空间搭配提案',
+        '普通配送与送装一体',
+        '模拟支付、履约验收与售后',
+        '商品、库存、订单与内容经营管理',
+      ]),
+      businessCategoryIds: Object.freeze(['commerce']),
+      businessSubcategoryId: 'furniture-retail',
+      presence: Object.freeze({ front: true, admin: true, miniProgram: false }),
+      previews: Object.freeze({
+        front: Object.freeze({
+          available: true,
+          entryPath: '/demos/furniture-home-store/front/',
+          resetSupported: true,
+        }),
+        admin: Object.freeze({
+          available: true,
+          entryPath: '/demos/furniture-home-store/admin/',
+          resetSupported: true,
+        }),
+      }),
+      screenshot: '/assets/images/projects/furniture-home-store.png',
+      screenshotAlt: '栖居家居真实 C 端首页',
+      theme: Object.freeze({ accent: '#7A563D', surface: '#F4F0EC', ink: '#2D2318' }),
     },
     {
       slug: 'home-textile-factory-store',

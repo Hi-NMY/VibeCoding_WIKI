@@ -88,6 +88,7 @@ export interface AnnouncePreviewReadyOptions {
 }
 
 const runtimes = new WeakSet<object>()
+const mockFetchOwners = new WeakMap<typeof fetch, MockRuntime<Record<string, unknown>>>()
 let activeRuntime: MockRuntime<Record<string, unknown>> | null = null
 
 function cloneState<TState extends Record<string, unknown>>(state: TState): TState {
@@ -178,6 +179,7 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
 
   let state = readPersistedState() ?? cloneState(initialSeed)
   const previousFetch = globalThis.fetch
+  const previousMockRuntime = mockFetchOwners.get(previousFetch) ?? null
 
   const runtime: MockRuntime<TState> = {
     reset() {
@@ -225,6 +227,9 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
     }
 
     if (!handler) {
+      if (previousMockRuntime) {
+        return previousFetch(input, init)
+      }
       return toResponse()
     }
 
@@ -234,6 +239,7 @@ export function installMockRuntime<TState extends Record<string, unknown>>(
   }
 
   runtimes.add(runtime)
+  mockFetchOwners.set(interceptedFetch, runtime as MockRuntime<Record<string, unknown>>)
   globalThis.fetch = interceptedFetch
   activeRuntime = runtime as MockRuntime<Record<string, unknown>>
   return runtime
