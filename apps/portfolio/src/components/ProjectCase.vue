@@ -29,7 +29,25 @@
           </div>
           <div>
             <dt>业务类型</dt>
-            <dd>{{ project.businessTypes.join(' / ') }}</dd>
+            <dd>{{ getProjectBusinessLabels(project).join(' / ') }}</dd>
+          </div>
+          <div>
+            <dt>支持端</dt>
+            <dd>
+              <ul
+                v-if="getProjectSupportedSides(project).length"
+                class="supported-sides supported-sides--detail"
+                :aria-label="`${project.title} 支持端`"
+              >
+                <li
+                  v-for="side in getProjectSupportedSides(project)"
+                  :key="side.id"
+                  class="supported-side-tag"
+                >
+                  {{ side.label }}
+                </li>
+              </ul>
+            </dd>
           </div>
         </dl>
       </header>
@@ -44,6 +62,18 @@
       </ul>
     </section>
 
+    <section class="case-section" aria-labelledby="features-title">
+      <div class="section-label">
+        <h2 id="features-title">特色功能</h2>
+      </div>
+      <ul class="feature-list">
+        <li v-for="item in project.features" :key="item">
+          <Check :size="16" aria-hidden="true" />
+          <span>{{ item }}</span>
+        </li>
+      </ul>
+    </section>
+
     <section class="case-section" aria-labelledby="entry-title">
       <div class="section-label">
         <h2 id="entry-title">演示入口</h2>
@@ -55,7 +85,7 @@
             <p>{{ side.description }}</p>
           </div>
           <a
-            v-if="project[side.key].available"
+            v-if="isPreviewAvailable(project, side.key)"
             class="primary-button"
             :href="previewPath(project.slug, side.key)"
             :data-preview-side="side.key"
@@ -76,10 +106,15 @@
 
 <script setup>
 import { nextTick, onMounted } from 'vue'
-import { ArrowLeft, ArrowUpRight } from '@lucide/vue'
+import { ArrowLeft, ArrowUpRight, Check } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 
 import { getProjectScreenshot } from '@/data/projectScreenshots'
+import {
+  getProjectBusinessLabels,
+  getProjectSupportedSides,
+  isPreviewPublished as isPreviewAvailable,
+} from '@/data/projects'
 import { previewPath } from '@/router'
 import { getInitialLoadController, scheduleInitialFocus } from '@/utils/initialLoad'
 import { getPortfolioNavigation } from '@/utils/portfolioNavigationCoordinator'

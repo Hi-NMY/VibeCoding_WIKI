@@ -8,20 +8,28 @@ const fixtureProject = {
   slug: 'preview-fixture',
   title: '预览宿主测试',
   summary: '仅用于浏览器交互测试。',
-  businessTypes: ['测试'],
+  cardSummary: '预览夹具',
+  businessCategoryIds: ['commerce'],
+  businessSubcategoryId: 'pet-retail',
+  presence: { front: true, admin: true, miniProgram: false },
   frameworks: ['Vue 3'],
+  features: ['测试预览'],
   updatedAt: '2026-12-14',
-  front: {
-    available: true,
-    entryPath: '/preview-fixture-demo.html?side=front',
-    resetSupported: true,
+  previews: {
+    front: {
+      available: true,
+      entryPath: '/preview-fixture-demo.html?side=front',
+      resetSupported: true,
+    },
+    admin: {
+      available: true,
+      entryPath: '/preview-fixture-demo.html?side=admin&reportError=1',
+      resetSupported: true,
+    },
   },
-  admin: {
-    available: true,
-    entryPath: '/preview-fixture-demo.html?side=admin&reportError=1',
-    resetSupported: true,
-  },
-  mockNotice: '测试夹具使用前端 mock 数据。',
+  screenshot: '/assets/images/projects/pet-toy-store.png',
+  screenshotAlt: '预览夹具',
+  theme: { accent: '#2c5dff', surface: '#ffffff', ink: '#171a1f' },
 }
 
 const router = createRouter({
@@ -55,4 +63,6 @@ const router = createRouter({
 
 await router.push('/')
 await router.isReady()
-createApp({ render: () => h(RouterView) }).use(router).mount('#app')
+createApp({ render: () => h(RouterView) })
+  .use(router)
+  .mount('#app')

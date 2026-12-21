@@ -26,11 +26,37 @@ function savedCatalogHistory(catalog) {
       scrollY: 0,
       focus: null,
       catalog: {
-        version: 2,
+        version: 3,
         search: '',
-        businessType: '',
-        framework: '',
-        previewSide: '',
+        presence: [],
+        businessCategoryId: '',
+        businessSubcategoryId: '',
+        scrollY: 0,
+        sourceSlug: '',
+        sourceViewport: { width: 0, height: 0 },
+        hasEnteredCatalog: true,
+        ...catalog,
+      },
+    },
+  }
+}
+
+function savedLegacyCatalogHistory(catalog) {
+  return {
+    portfolioEntry: {
+      version: 2,
+      entryId: 'legacy-initial-load-entry',
+      documentId: 'initial-load-document',
+      route: { name: 'projects' },
+      predecessor: null,
+      scrollY: 0,
+      focus: null,
+      catalog: {
+        version: 2,
+        search: '宠物',
+        businessType: '宠物零售',
+        framework: 'Vue 3',
+        previewSide: 'both',
         scrollY: 0,
         sourceSlug: '',
         sourceViewport: { width: 0, height: 0 },
@@ -133,13 +159,19 @@ describe('portfolio initial load document', () => {
     expect(rail.hasAttribute('inert')).toBe(true)
     expect(rail.getAttribute('aria-hidden')).toBe('true')
     expect(rail.querySelector('.author-entry img').getAttribute('src')).toBe(
-      '/assets/images/author/hi-nmy-github-avatar.png',
+      '/assets/images/author/avatar.png',
     )
-    expect(rail.querySelector('.author-entry-copy strong').textContent).toBe('Hi-NMY')
+    expect(rail.querySelector('.author-entry-copy strong').textContent).toBe('niuniubumadaima')
     expect(rail.querySelector('.author-entry-copy small').textContent).toBe('项目作者 / 独立开发')
     expect(rail.querySelector('input[type="search"]')).not.toBeNull()
     expect(rail.querySelectorAll('.rail-select-shell select')).toHaveLength(2)
-    expect(rail.querySelectorAll('[data-side-option]')).toHaveLength(4)
+    expect(rail.querySelectorAll('[data-presence-option]')).toHaveLength(3)
+    expect(
+      [...rail.querySelectorAll('[data-presence-option]')].map((option) => option.textContent),
+    ).toEqual(['C端', '管理后台', '小程序'])
+    expect(rail.querySelector('[name="framework"]')).toBeNull()
+    expect(rail.querySelector('.side-filter')).toBeNull()
+    expect(rail.querySelector('[data-presence-option="front"] .existence-check')).not.toBeNull()
     expect(rail.querySelector('.rail-note p').textContent).toContain('所有项目都有真实后端实现')
     expect(rail.querySelector('.rail-simulation-note').textContent).toBe(
       '所有项目均采用模拟支付、模拟物流，如需接入真实API请提出你的需求',
@@ -160,22 +192,62 @@ describe('portfolio initial load document', () => {
       overrides: { showAfter: 5000 },
       historyState: savedCatalogHistory({
         search: '宠物',
-        businessType: '宠物零售',
-        framework: 'Vue 3',
-        previewSide: 'both',
+        presence: ['front', 'admin'],
+        businessCategoryId: 'commerce',
+        businessSubcategoryId: 'pet-retail',
       }),
     })
     const rail = dom.window.document.getElementById('portfolio-initial-rail')
     const selects = rail.querySelectorAll('.rail-select-shell select')
 
     expect(rail.querySelector('input[type="search"]').value).toBe('宠物')
-    expect(selects[0].value).toBe('宠物零售')
-    expect(selects[1].value).toBe('Vue 3')
-    expect(rail.querySelector('[aria-pressed="true"]')?.dataset.sideOption).toBe('both')
-    expect(rail.querySelector('.side-filter').style.getPropertyValue('--side-index')).toBe('3')
+    expect(selects[0].value).toBe('commerce')
+    expect(selects[1].value).toBe('pet-retail')
+    expect(
+      [...rail.querySelectorAll('[data-presence-option][aria-pressed="true"]')].map(
+        (option) => option.dataset.presenceOption,
+      ),
+    ).toEqual(['front', 'admin'])
     expect(rail.querySelector('.result-summary').textContent).toBe('显示 1 个项目')
     expect(rail.querySelector('.rail-clear-button').disabled).toBe(false)
     expect(rail.hasAttribute('inert')).toBe(true)
+    dom.window.close()
+  })
+
+  it('migrates a legacy snapshot to neutral new filters while preserving validated search', () => {
+    vi.useFakeTimers()
+    const dom = parseInitialLoadHtml({
+      overrides: { showAfter: 5000 },
+      historyState: savedLegacyCatalogHistory({}),
+    })
+    const rail = dom.window.document.getElementById('portfolio-initial-rail')
+    const selects = rail.querySelectorAll('.rail-select-shell select')
+
+    expect(rail.querySelector('input[type="search"]').value).toBe('宠物')
+    expect([...selects].map((select) => select.value)).toEqual(['', ''])
+    expect(rail.querySelectorAll('[data-presence-option][aria-pressed="true"]')).toHaveLength(0)
+    expect(rail.querySelector('.result-summary').textContent).toBe('显示 1 个项目')
+    expect(rail.textContent).not.toContain('Vue 3')
+    dom.window.close()
+  })
+
+  it('uses selected-side set inclusion when synchronizing the inert initial rail', () => {
+    vi.useFakeTimers()
+    const dom = parseInitialLoadHtml({
+      overrides: { showAfter: 5000 },
+      historyState: savedCatalogHistory({
+        presence: ['front', 'admin', 'miniProgram'],
+      }),
+    })
+    const rail = dom.window.document.getElementById('portfolio-initial-rail')
+
+    expect(
+      [...rail.querySelectorAll('[data-presence-option][aria-pressed="true"]')].map(
+        (option) => option.dataset.presenceOption,
+      ),
+    ).toEqual(['front', 'admin', 'miniProgram'])
+    expect(rail.querySelector('.result-summary').textContent).toBe('显示 0 个项目')
+    expect(rail.querySelector('.rail-clear-button').disabled).toBe(false)
     dom.window.close()
   })
 
@@ -185,9 +257,9 @@ describe('portfolio initial load document', () => {
       overrides: { showAfter: 5000 },
       historyState: savedCatalogHistory({
         search: '宠物',
-        businessType: ['invalid'],
-        framework: 'Vue 3',
-        previewSide: 'both',
+        presence: 'invalid',
+        businessCategoryId: 'commerce',
+        businessSubcategoryId: 'pet-retail',
       }),
     })
     const rail = dom.window.document.getElementById('portfolio-initial-rail')

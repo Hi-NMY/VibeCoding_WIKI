@@ -150,7 +150,7 @@
 
       .mobile-filter-toggle {
         display: none;
-        min-height: 40px;
+        min-height: 44px;
         align-items: center;
         gap: 7px;
         padding: 0 12px;
@@ -227,7 +227,7 @@
       }
 
       .rail-field,
-      .side-filter-field legend {
+      .existence-filter-field legend {
         color: #c2cad2;
         font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
         font-size: 11px;
@@ -257,7 +257,7 @@
         flex: none;
         color: var(--load-selected);
         font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 650;
         letter-spacing: 0.04em;
         text-align: right;
@@ -328,56 +328,82 @@
         color: var(--load-canvas);
       }
 
-      .side-filter-field {
+      .existence-filter-field {
         min-width: 0;
         margin: 0;
         padding: 0;
         border: 0;
       }
 
-      .side-filter-field legend {
+      .existence-filter-field legend {
+        display: flex;
+        width: 100%;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
         margin-bottom: 6px;
         padding: 0;
       }
 
-      .side-filter {
-        --side-index: 0;
-        position: relative;
+      .existence-filter-field legend span {
+        color: #8f9ba7;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .existence-filter {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        padding: 3px;
-        border: 1px solid rgb(241 243 244 / 18%);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .existence-option {
+        display: inline-flex;
+        min-width: 0;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 0 6px;
+        border: 1px solid rgb(241 243 244 / 24%);
         border-radius: 0;
         background: #111419;
-        isolation: isolate;
-      }
-
-      .side-filter-indicator {
-        position: absolute;
-        top: 3px;
-        bottom: 3px;
-        left: 3px;
-        width: calc((100% - 6px) / 4);
-        border-radius: 0;
-        background: var(--load-selected);
-        transform: translateX(calc(var(--side-index) * 100%));
-      }
-
-      .side-option {
-        position: relative;
-        z-index: 1;
-        min-height: 38px;
-        padding: 0 4px;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
         color: #b5bec7;
         font-size: 11px;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        text-align: center;
+        white-space: normal;
+        transition:
+          background-color 140ms ease,
+          border-color 140ms ease,
+          color 140ms ease;
       }
 
-      .side-option[aria-pressed='true'] {
+      .existence-option:hover {
+        border-color: rgb(241 243 244 / 48%);
+      }
+
+      .existence-option[aria-pressed='true'] {
+        border-color: var(--load-selected);
+        background: var(--load-selected);
         color: var(--load-ink);
         font-weight: 700;
+      }
+
+      .existence-check {
+        display: none;
+        flex: none;
+      }
+
+      .existence-option[aria-pressed='true'] .existence-check {
+        display: block;
+      }
+
+      .existence-option:focus-visible {
+        outline: 2px solid var(--load-orange);
+        outline-offset: 2px;
       }
 
       .rail-clear-button {
@@ -404,7 +430,7 @@
         border-top: 1px solid rgb(241 243 244 / 20%);
         color: #aeb8c2;
         font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-        font-size: 10px;
+        font-size: 11px;
         line-height: 1.6;
       }
 
@@ -711,6 +737,11 @@
           min-height: 44px;
         }
 
+        .rail-input-shell,
+        .rail-clear-button {
+          min-height: 44px;
+        }
+
         .rail-note {
           margin-top: 0;
         }
@@ -732,7 +763,7 @@
         }
 
         .rail-simulation-note {
-          font-size: 10.5px;
+          font-size: 11px;
           line-height: 1.5;
         }
 
@@ -940,61 +971,70 @@
               </span>
             </div>
 
-            <label class="rail-field">
-              <span>__PORTFOLIO_RAIL_BUSINESS_LABEL__</span>
-              <span class="rail-select-shell">
-                <select name="businessType">
-                  __PORTFOLIO_RAIL_BUSINESS_OPTIONS__
-                </select>
-                <span class="rail-select-arrow" aria-hidden="true">
-                  <svg
-                    class="icon"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
-                </span>
-              </span>
-            </label>
-
-            <label class="rail-field">
-              <span>__PORTFOLIO_RAIL_FRAMEWORK_LABEL__</span>
-              <span class="rail-select-shell">
-                <select name="framework">
-                  __PORTFOLIO_RAIL_FRAMEWORK_OPTIONS__
-                </select>
-                <span class="rail-select-arrow" aria-hidden="true">
-                  <svg
-                    class="icon"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="m6 9 6 6 6-6"></path>
-                  </svg>
-                </span>
-              </span>
-            </label>
-
-            <fieldset class="side-filter-field">
-              <legend>__PORTFOLIO_RAIL_PREVIEW_SIDE_LABEL__</legend>
-              <div class="side-filter" role="group" aria-label="按预览端筛选">
-                <span class="side-filter-indicator" aria-hidden="true"></span>
-                __PORTFOLIO_RAIL_SIDE_OPTIONS__
+            <fieldset class="existence-filter-field">
+              <legend>
+                __PORTFOLIO_RAIL_PRESENCE_LABEL__
+                <span>__PORTFOLIO_RAIL_PRESENCE_HINT__</span>
+              </legend>
+              <div
+                class="existence-filter"
+                role="group"
+                aria-label="__PORTFOLIO_RAIL_PRESENCE_LABEL__"
+              >
+                __PORTFOLIO_RAIL_PRESENCE_OPTIONS__
               </div>
             </fieldset>
+
+            <label class="rail-field">
+              <span>__PORTFOLIO_RAIL_CATEGORY_LABEL__</span>
+              <span class="rail-select-shell">
+                <select id="portfolio-initial-business-category" name="businessCategoryId">
+                  __PORTFOLIO_RAIL_CATEGORY_OPTIONS__
+                </select>
+                <span class="rail-select-arrow" aria-hidden="true">
+                  <svg
+                    class="icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </span>
+              </span>
+            </label>
+
+            <label class="rail-field">
+              <span>__PORTFOLIO_RAIL_SUBCATEGORY_LABEL__</span>
+              <span class="rail-select-shell">
+                <select
+                  id="portfolio-initial-business-subcategory"
+                  name="businessSubcategoryId"
+                >
+                  __PORTFOLIO_RAIL_SUBCATEGORY_OPTIONS__
+                </select>
+                <span class="rail-select-arrow" aria-hidden="true">
+                  <svg
+                    class="icon"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </span>
+              </span>
+            </label>
 
             <button class="rail-clear-button" type="button" disabled>
               <svg
@@ -1151,11 +1191,14 @@
           }
         }
 
-        function isValidStoredCatalog(snapshot) {
+        function readStoredCatalog() {
+          const entry = window.history?.state?.portfolioEntry
+          const snapshot =
+            entry?.version === 2 && entry?.route?.name === 'projects' ? entry.catalog : null
           if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
-            return false
+            return null
           }
-          const previewSides = new Set(['', 'front', 'admin', 'both'])
+
           const viewport = snapshot.sourceViewport
           const validViewport =
             viewport &&
@@ -1165,80 +1208,126 @@
                 viewport.width > 0 &&
                 Number.isFinite(viewport.height) &&
                 viewport.height > 0))
-          return (
-            snapshot.version === 2 &&
+          const validNeutral =
             typeof snapshot.search === 'string' &&
-            typeof snapshot.businessType === 'string' &&
-            typeof snapshot.framework === 'string' &&
-            previewSides.has(snapshot.previewSide) &&
             Number.isFinite(snapshot.scrollY) &&
             snapshot.scrollY >= 0 &&
             typeof snapshot.hasEnteredCatalog === 'boolean' &&
             typeof snapshot.sourceSlug === 'string' &&
             (!snapshot.sourceSlug || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(snapshot.sourceSlug)) &&
             validViewport
+          if (!validNeutral) {
+            return null
+          }
+
+          if (snapshot.version === 2) {
+            const legacyPreviewSides = new Set(['', 'front', 'admin', 'both'])
+            if (
+              typeof snapshot.businessType !== 'string' ||
+              typeof snapshot.framework !== 'string' ||
+              !legacyPreviewSides.has(snapshot.previewSide)
+            ) {
+              return null
+            }
+            return {
+              search: snapshot.search,
+              presence: [],
+              businessCategoryId: '',
+              businessSubcategoryId: '',
+            }
+          }
+          if (snapshot.version !== 3) {
+            return null
+          }
+          if (
+            !Array.isArray(snapshot.presence) ||
+            !snapshot.presence.every((id) => typeof id === 'string') ||
+            typeof snapshot.businessCategoryId !== 'string' ||
+            typeof snapshot.businessSubcategoryId !== 'string'
+          ) {
+            return null
+          }
+
+          const presenceIds = new Set(
+            [...rail.querySelectorAll('[data-presence-option]')].map(
+              (option) => option.dataset.presenceOption,
+            ),
           )
+          const categoryIds = new Set(
+            [...rail.querySelectorAll('#portfolio-initial-business-category option')]
+              .map((option) => option.value)
+              .filter(Boolean),
+          )
+          const subcategoryIds = new Set(
+            [...rail.querySelectorAll('#portfolio-initial-business-subcategory option')]
+              .map((option) => option.value)
+              .filter(Boolean),
+          )
+          return {
+            search: snapshot.search,
+            presence: [...new Set(snapshot.presence.filter((id) => presenceIds.has(id)))],
+            businessCategoryId: categoryIds.has(snapshot.businessCategoryId)
+              ? snapshot.businessCategoryId
+              : '',
+            businessSubcategoryId: subcategoryIds.has(snapshot.businessSubcategoryId)
+              ? snapshot.businessSubcategoryId
+              : '',
+          }
         }
 
         function syncStoredCatalog() {
           const projects = readCatalogData()
-          const entry = window.history?.state?.portfolioEntry
-          const stored =
-            entry?.version === 2 && entry?.route?.name === 'projects'
-              ? entry.catalog
-              : null
-          if (!projects.length || !isValidStoredCatalog(stored)) {
+          const stored = readStoredCatalog()
+          if (!projects.length || !stored) {
             return
           }
 
           const searchInput = rail.querySelector('input[type="search"]')
-          const selects = rail.querySelectorAll('.rail-select-shell select')
-          const businessSelect = selects[0]
-          const frameworkSelect = selects[1]
-          const search = typeof stored.search === 'string' ? stored.search : ''
-          const businessType = typeof stored.businessType === 'string' ? stored.businessType : ''
-          const framework = typeof stored.framework === 'string' ? stored.framework : ''
-          const previewSide = ['', 'front', 'admin', 'both'].includes(stored.previewSide)
-            ? stored.previewSide
-            : ''
-
-          if (searchInput) {
-            searchInput.value = search
-          }
-          if (businessSelect) {
-            businessSelect.value = businessType
-          }
-          if (frameworkSelect) {
-            frameworkSelect.value = framework
-          }
-
-          const sideOptions = [...rail.querySelectorAll('[data-side-option]')]
-          sideOptions.forEach((option) => {
-            option.setAttribute('aria-pressed', String(option.dataset.sideOption === previewSide))
-          })
-          const sideIndex = Math.max(
-            0,
-            sideOptions.findIndex((option) => option.dataset.sideOption === previewSide),
+          const categorySelect = rail.querySelector(
+            '#portfolio-initial-business-category',
           )
-          rail.querySelector('.side-filter')?.style.setProperty('--side-index', String(sideIndex))
+          const subcategorySelect = rail.querySelector(
+            '#portfolio-initial-business-subcategory',
+          )
+          if (searchInput) {
+            searchInput.value = stored.search
+          }
+          if (categorySelect) {
+            categorySelect.value = stored.businessCategoryId
+          }
+          if (subcategorySelect) {
+            subcategorySelect.value = stored.businessSubcategoryId
+          }
 
-          const needle = search.trim().toLocaleLowerCase('zh-CN')
+          const presenceOptions = [...rail.querySelectorAll('[data-presence-option]')]
+          presenceOptions.forEach((option) => {
+            option.setAttribute(
+              'aria-pressed',
+              String(stored.presence.includes(option.dataset.presenceOption)),
+            )
+          })
+
+          const needle = stored.search.trim().toLocaleLowerCase('zh-CN')
           const filtered = projects.filter((project) => {
             const matchesSearch =
               !needle || String(project.title).toLocaleLowerCase('zh-CN').includes(needle)
-            const matchesBusiness =
-              !businessType || project.businessTypes?.includes(businessType)
-            const matchesFramework =
-              !framework || project.frameworks?.includes(framework)
-            const sideAvailability = project.sideAvailability ?? {}
-            const matchesSide =
-              !previewSide ||
-              (previewSide === 'both'
-                ? sideAvailability.front && sideAvailability.admin
-                : Boolean(sideAvailability[previewSide]))
-            return matchesSearch && matchesBusiness && matchesFramework && matchesSide
+            const matchesPresence =
+              !stored.presence.length ||
+              stored.presence.every((id) => project.presence?.[id] === true)
+            const matchesCategory =
+              !stored.businessCategoryId ||
+              project.businessCategoryIds?.includes(stored.businessCategoryId)
+            const matchesSubcategory =
+              !stored.businessSubcategoryId ||
+              project.businessSubcategoryId === stored.businessSubcategoryId
+            return matchesSearch && matchesPresence && matchesCategory && matchesSubcategory
           })
-          const hasFilters = Boolean(search || businessType || framework || previewSide)
+          const hasFilters = Boolean(
+            stored.search ||
+              stored.presence.length ||
+              stored.businessCategoryId ||
+              stored.businessSubcategoryId,
+          )
           const summary = rail.querySelector('.result-summary')
           if (summary) {
             summary.textContent = hasFilters

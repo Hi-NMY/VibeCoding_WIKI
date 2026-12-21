@@ -1,21 +1,31 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { extname, resolve } from 'node:path'
+
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 import AuthorProfilePanel from '../apps/portfolio/src/components/AuthorProfilePanel.vue'
+import * as authorData from '../apps/portfolio/src/data/author.js'
 import {
-  AUTHOR_PENDING_LABEL,
   getAuthorAvatarAlt,
   getAuthorContactRows,
   getAuthorDisplayName,
-  getAuthorFieldRows,
   portfolioAuthor,
 } from '../apps/portfolio/src/data/author.js'
 import portfolioAuthorManifest from '../apps/portfolio/src/data/portfolioAuthor.json'
 
 let wrapper
+
+function productionTextFiles(directory) {
+  return readdirSync(directory).flatMap((entry) => {
+    const path = resolve(directory, entry)
+    if (statSync(path).isDirectory()) {
+      return productionTextFiles(path)
+    }
+    return ['.png', '.ico'].includes(extname(path).toLowerCase()) ? [] : [path]
+  })
+}
 
 beforeAll(() => {
   if (!HTMLDialogElement.prototype.showModal) {
@@ -39,57 +49,47 @@ afterEach(() => {
 })
 
 describe('portfolio author data', () => {
-  it('keeps runtime author data aligned with the shared injected manifest', () => {
+  it('keeps runtime and injected author data on the neutral public identity', () => {
     expect(portfolioAuthor).toEqual(portfolioAuthorManifest)
-    expect(portfolioAuthor.avatar).toBe('/assets/images/author/hi-nmy-github-avatar.png')
+    expect(portfolioAuthor).toEqual({
+      account: 'niuniubumadaima',
+      role: '项目作者 / 独立开发',
+      avatar: '/assets/images/author/avatar.png',
+      contacts: [
+        { type: 'wechat', label: '微信', value: 'niuniubumadaima' },
+        { type: 'xiaohongshu', label: '小红书', value: '牛牛VibeCoding' },
+      ],
+    })
+    expect(getAuthorDisplayName()).toBe('niuniubumadaima')
+    expect(getAuthorAvatarAlt()).toBe('niuniubumadaima 的头像')
+    expect(getAuthorContactRows()).toEqual(portfolioAuthor.contacts)
   })
 
-  it('contains the verified avatar, confirmed public contacts, and explicit pending fields', () => {
-    expect(portfolioAuthor.account).toBe('Hi-NMY')
-    expect(portfolioAuthor.githubUrl).toBeUndefined()
-    expect(portfolioAuthor.avatar).toContain('hi-nmy-github-avatar')
-    expect(portfolioAuthor.role).toBe('项目作者 / 独立开发')
-    expect(portfolioAuthor.focusAreas).toBeUndefined()
-    expect(getAuthorDisplayName()).toBe('Hi-NMY')
-    expect(getAuthorAvatarAlt()).toBe('Hi-NMY 的头像')
-    expect(getAuthorContactRows()).toEqual([
-      { type: 'wechat', label: '微信', value: 'niuniubumadaima' },
-      { type: 'xiaohongshu', label: '小红书', value: '牛牛VibeCoding' },
+  it('exports no pending-profile model or optional author field accessors', () => {
+    expect(Object.keys(authorData).sort()).toEqual([
+      'getAuthorAvatarAlt',
+      'getAuthorContactRows',
+      'getAuthorDisplayName',
+      'portfolioAuthor',
     ])
-
-    const fields = getAuthorFieldRows()
-    expect(fields).toHaveLength(3)
-    expect(fields.every((field) => field.pending)).toBe(true)
-    expect(fields.every((field) => field.value === AUTHOR_PENDING_LABEL)).toBe(true)
   })
 
-  it('uses configured optional values and keeps omitted fields visibly pending', () => {
-    const configuredAuthor = {
-      ...portfolioAuthor,
-      displayName: '配置名称',
-      introduction: '一段已经确认的简介',
-      location: '',
+  it('contains no former public name or pending-details residue in shipped portfolio text', () => {
+    const files = [
+      ...productionTextFiles(resolve(process.cwd(), 'apps/portfolio/src')),
+      resolve(process.cwd(), 'apps/portfolio/index.html'),
+    ]
+    for (const file of files) {
+      const source = readFileSync(file, 'utf8')
+      expect(source, file).not.toMatch(
+        /hi-nmy|待补充|AUTHOR_PENDING|getAuthorField|author-fact|author-section/i,
+      )
     }
-    expect(getAuthorDisplayName(configuredAuthor)).toBe('配置名称')
-
-    const values = Object.fromEntries(
-      getAuthorFieldRows(configuredAuthor).map((field) => [field.key, field]),
-    )
-    expect(values.displayName).toMatchObject({ value: '配置名称', pending: false })
-    expect(values.introduction).toMatchObject({
-      value: '一段已经确认的简介',
-      pending: false,
-    })
-    expect(values.location).toMatchObject({
-      value: AUTHOR_PENDING_LABEL,
-      pending: true,
-    })
-    expect(values.contact).toBeUndefined()
   })
 })
 
 describe('author profile panel', () => {
-  it('uses modal state and CSS instead of fixed close timers', () => {
+  it('uses the native modal lifecycle without fixed close timers', () => {
     const source = readFileSync(
       resolve(process.cwd(), 'apps/portfolio/src/components/AuthorProfilePanel.vue'),
       'utf8',
@@ -102,7 +102,7 @@ describe('author profile panel', () => {
     expect(source).toContain('author-scrim')
   })
 
-  it('exposes confirmed contacts without GitHub, focus areas, or invented facts', async () => {
+  it('exposes only the confirmed identity and contacts with no pending block', async () => {
     wrapper = mount(AuthorProfilePanel, {
       props: { open: false, author: portfolioAuthor },
       attachTo: document.body,
@@ -126,20 +126,19 @@ describe('author profile panel', () => {
     expect(dialog.element.style.getPropertyValue('--author-dialog-left')).toBe('320px')
     expect(wrapper.find('.author-scrim').attributes('tabindex')).toBe('-1')
     expect(wrapper.find('.author-scrim').attributes('aria-hidden')).toBe('true')
-    expect(wrapper.find('.author-avatar').attributes('alt')).toBe('Hi-NMY 的头像')
+    expect(wrapper.find('.author-account').text()).toBe('niuniubumadaima')
+    expect(wrapper.find('.author-identity h3').text()).toBe('niuniubumadaima')
+    expect(wrapper.find('.author-avatar').attributes('alt')).toBe('niuniubumadaima 的头像')
     expect(wrapper.findAll('.author-contact-row')).toHaveLength(2)
     expect(wrapper.find('[data-contact-type="wechat"]').text()).toContain('微信')
     expect(wrapper.find('[data-contact-type="wechat"]').text()).toContain('niuniubumadaima')
     expect(wrapper.find('[data-contact-type="xiaohongshu"]').text()).toContain('小红书')
     expect(wrapper.find('[data-contact-type="xiaohongshu"]').text()).toContain('牛牛VibeCoding')
+    expect(wrapper.find('.author-fact-list').exists()).toBe(false)
+    expect(wrapper.find('.author-section').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('待补充')
     expect(wrapper.text().toLowerCase()).not.toContain('github')
     expect(wrapper.find('a.author-github-link').exists()).toBe(false)
-    expect(wrapper.text()).toContain('项目作者 / 独立开发')
-    expect(wrapper.text()).not.toContain('关注方向')
-    expect(wrapper.text()).not.toContain('多商家电商')
-    expect(wrapper.find('.author-focus-list').exists()).toBe(false)
-    expect(wrapper.findAll('.author-fact-row dd.is-pending')).toHaveLength(3)
-    expect(wrapper.text()).toContain('标签不是个人事实')
     expect(document.activeElement).toBe(wrapper.find('.author-panel-close').element)
     expect(document.body.style.overflow).toBe('hidden')
   })

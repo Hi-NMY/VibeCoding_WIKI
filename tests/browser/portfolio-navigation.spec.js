@@ -282,8 +282,8 @@ for (const viewport of viewports) {
       if (await page.locator('.mobile-filter-toggle').isVisible()) {
         await page.locator('.mobile-filter-toggle').click()
       }
-      await page.locator('.rail-select-shell select').first().selectOption({ label: '电商商城' })
-      await expect(page.locator('.project-sample')).toHaveCount(3)
+      await page.locator('#catalog-business-category').selectOption('commerce')
+      await expect(page.locator('.project-sample')).toHaveCount(5)
       const card = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
       await card.scrollIntoViewIfNeeded()
       const savedScrollY = await page.evaluate(() => scrollY)
@@ -292,8 +292,8 @@ for (const viewport of viewports) {
       await page.locator('.back-link').click()
       await expect(page).toHaveURL('/projects')
 
-      await expect(page.locator('.rail-select-shell select').first()).toHaveValue('电商商城')
-      await expect(page.locator('.project-sample')).toHaveCount(3)
+      await expect(page.locator('#catalog-business-category')).toHaveValue('commerce')
+      await expect(page.locator('.project-sample')).toHaveCount(5)
       await expect(card.locator('.project-card-link')).toBeFocused()
       await expect.poll(async () => (await readMasks(page)).at(-1)?.direction).toBe('back')
       await waitForMaskToSettle(page)
@@ -473,7 +473,7 @@ test('brings the originating mobile card into view when viewport changes during 
 }) => {
   await page.setViewportSize({ width: 2560, height: 1440 })
   await page.goto('/projects', { waitUntil: 'networkidle' })
-  await page.locator('.rail-select-shell select').first().selectOption({ label: '电商商城' })
+  await page.locator('#catalog-business-category').selectOption('commerce')
   const card = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
   await card.scrollIntoViewIfNeeded()
   await card.locator('.project-card-link').click()
@@ -483,7 +483,7 @@ test('brings the originating mobile card into view when viewport changes during 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.back-link').click()
   await expect(page).toHaveURL('/projects')
-  await expect(page.locator('.rail-select-shell select').first()).toHaveValue('电商商城')
+  await expect(page.locator('#catalog-business-category')).toHaveValue('commerce')
   await expect(card.locator('.project-card-link')).toBeFocused()
   await expect(card.locator('.project-card-link')).toBeInViewport()
   await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
@@ -505,13 +505,9 @@ for (const viewport of viewports) {
 
     await openProject(page, 'pet-toy-store')
     await waitForMaskToSettle(page)
-    const detailTargetScroll = await page.evaluate(() => {
-      const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight)
-      const target = Math.min(360, maximum)
-      scrollTo(0, target)
-      return target
-    })
     const previewLink = page.locator('[data-preview-side="front"]')
+    await previewLink.scrollIntoViewIfNeeded()
+    const detailTargetScroll = await page.evaluate(() => scrollY)
     const modifiedPrevented = await previewLink.evaluate((element) => {
       const event = new MouseEvent('click', {
         bubbles: true,
@@ -610,8 +606,8 @@ for (const viewport of viewports) {
     if (await page.locator('.mobile-filter-toggle').isVisible()) {
       await page.locator('.mobile-filter-toggle').click()
     }
-    await page.locator('.rail-select-shell select').first().selectOption({ label: '电商商城' })
-    await expect(page.locator('.project-sample')).toHaveCount(3)
+    await page.locator('#catalog-business-category').selectOption('commerce')
+    await expect(page.locator('.project-sample')).toHaveCount(5)
     const firstCard = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
     await firstCard.scrollIntoViewIfNeeded()
     const firstScrollY = await page.evaluate(() => scrollY)
@@ -623,7 +619,7 @@ for (const viewport of viewports) {
     if (await page.locator('.mobile-filter-toggle').isVisible()) {
       await page.locator('.mobile-filter-toggle').click()
     }
-    await page.locator('.rail-select-shell select').first().selectOption({ label: '户外露营' })
+    await page.locator('#catalog-business-subcategory').selectOption('outdoor-camping')
     await expect(page.locator('.project-sample')).toHaveCount(1)
     const secondCard = page.locator('.project-sample[data-project-slug="camping-gear-marketplace"]')
     await secondCard.scrollIntoViewIfNeeded()
@@ -633,7 +629,7 @@ for (const viewport of viewports) {
 
     await page.goBack()
     await expect(page).toHaveURL('/projects')
-    await expect(page.locator('.rail-select-shell select').first()).toHaveValue('户外露营')
+    await expect(page.locator('#catalog-business-subcategory')).toHaveValue('outdoor-camping')
     await expect(page.locator('.project-sample')).toHaveCount(1)
     await expect(secondCard.locator('.project-card-link')).toBeFocused()
     await expect(secondCard).toBeInViewport()
@@ -642,8 +638,8 @@ for (const viewport of viewports) {
     await expect(page).toHaveURL('/projects/pet-toy-store')
     await page.goBack()
     await expect(page).toHaveURL('/projects')
-    await expect(page.locator('.rail-select-shell select').first()).toHaveValue('电商商城')
-    await expect(page.locator('.project-sample')).toHaveCount(3)
+    await expect(page.locator('#catalog-business-category')).toHaveValue('commerce')
+    await expect(page.locator('.project-sample')).toHaveCount(5)
     await expect(firstCard).toBeInViewport()
     if (viewport.name === 'desktop') {
       expect(Math.abs((await page.evaluate(() => scrollY)) - firstScrollY)).toBeLessThanOrEqual(2)
@@ -788,7 +784,7 @@ for (const viewport of viewports) {
     await expect(dialog).toContainText('牛牛VibeCoding')
     await expect(dialog).not.toContainText('GitHub')
     await expect(dialog.locator('a[href*="github"], .author-github-link')).toHaveCount(0)
-    await expect(dialog.locator('.author-avatar')).toHaveAttribute('alt', 'Hi-NMY 的头像')
+    await expect(dialog.locator('.author-avatar')).toHaveAttribute('alt', 'niuniubumadaima 的头像')
     await expect(dialog.locator('.author-focus-list')).toHaveCount(0)
     await expect(page.locator('.author-panel-close')).toBeFocused()
 

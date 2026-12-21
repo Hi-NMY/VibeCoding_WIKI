@@ -3,14 +3,14 @@ import store from './store'
 
 import App from './App.vue'
 import router from './router'
-import { portfolioProjects } from './data/projects'
-import { validateProjects } from './data/validateProjects'
+import { PORTFOLIO_CONFIG } from './data/projects'
+import { validatePortfolioConfig } from './data/validateProjects'
 import { coordinateInitialDestination } from './utils/initialLoad'
 import { installPortfolioNavigation } from './utils/portfolioNavigationCoordinator'
 import { cancelProjectMaskNavigation } from './utils/projectVisualMotion'
 import './style.css'
 
-validateProjects(portfolioProjects)
+validatePortfolioConfig(PORTFOLIO_CONFIG)
 
 const app = createApp(App)
 const portfolioNavigation = installPortfolioNavigation(router, {

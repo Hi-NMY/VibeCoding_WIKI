@@ -1,10 +1,4 @@
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -29,10 +23,13 @@ function availableProject() {
   const source = portfolioProjects[0]
   return {
     ...source,
-    front: {
-      available: true,
-      entryPath: `/demos/${source.slug}/front/`,
-      resetSupported: true,
+    previews: {
+      ...source.previews,
+      front: {
+        available: true,
+        entryPath: `/demos/${source.slug}/front/`,
+        resetSupported: true,
+      },
     },
   }
 }
@@ -56,10 +53,7 @@ describe('workspace build collector', () => {
     mkdirSync(demoOutput, {
       recursive: true,
     })
-    writeFileSync(
-      join(demoOutput, 'index.html'),
-      '<div>demo</div>',
-    )
+    writeFileSync(join(demoOutput, 'index.html'), '<div>demo</div>')
 
     const result = collectWorkspaceBuild({
       workspaceRoot: root,
@@ -71,11 +65,7 @@ describe('workspace build collector', () => {
     expect(result.demoCount).toBe(1)
     expect(existsSync(join(root, 'dist/stale.txt'))).toBe(false)
     expect(existsSync(join(root, 'dist/index.html'))).toBe(true)
-    expect(
-      existsSync(
-        join(root, 'dist', 'demos', project.slug, 'front', 'index.html'),
-      ),
-    ).toBe(true)
+    expect(existsSync(join(root, 'dist', 'demos', project.slug, 'front', 'index.html'))).toBe(true)
   })
 
   it('rejects a missing demo output', () => {
@@ -108,15 +98,9 @@ describe('workspace build collector', () => {
     })
 
     expect(result.demoCount).toBe(2)
-    expect(
-      existsSync(join(root, 'dist/demos/pet-toy-store/front/index.html')),
-    ).toBe(true)
-    expect(
-      existsSync(join(root, 'dist/demos/pet-toy-store/admin/index.html')),
-    ).toBe(true)
-    expect(
-      existsSync(join(root, 'dist/demos/pet-toy-store/front/front/index.html')),
-    ).toBe(false)
+    expect(existsSync(join(root, 'dist/demos/pet-toy-store/front/index.html'))).toBe(true)
+    expect(existsSync(join(root, 'dist/demos/pet-toy-store/admin/index.html'))).toBe(true)
+    expect(existsSync(join(root, 'dist/demos/pet-toy-store/front/front/index.html'))).toBe(false)
   })
 
   it('rejects duplicate or unsafe deployment paths', () => {
@@ -125,9 +109,12 @@ describe('workspace build collector', () => {
     const duplicate = {
       ...project,
       slug: 'another-project',
-      front: {
-        ...project.front,
-        entryPath: project.front.entryPath,
+      previews: {
+        ...project.previews,
+        front: {
+          ...project.previews.front,
+          entryPath: '/demos/another-project/front/../escape/',
+        },
       },
     }
 
@@ -138,6 +125,6 @@ describe('workspace build collector', () => {
         portfolioOutput: join(root, 'apps/portfolio/dist'),
         projects: [project, duplicate],
       }),
-    ).toThrow('must stay inside')
+    ).toThrow('previews.front.entryPath must stay inside')
   })
 })
