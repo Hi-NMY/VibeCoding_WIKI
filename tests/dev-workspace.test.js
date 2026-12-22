@@ -14,6 +14,8 @@ describe('root development workflow', () => {
       '@vibe-coding-wiki/mock-runtime',
       '@vibe-coding-wiki/furniture-home-store-front',
       '@vibe-coding-wiki/furniture-home-store-admin',
+      '@vibe-coding-wiki/mens-formalwear-store-front',
+      '@vibe-coding-wiki/mens-formalwear-store-admin',
       '@vibe-coding-wiki/pet-toy-store-front',
       '@vibe-coding-wiki/pet-toy-store-admin',
     ])

@@ -32,6 +32,7 @@ const maintainedSlugs = [
   'cultural-creative-mall',
   'furniture-home-store',
   'home-textile-factory-store',
+  'mens-formalwear-store',
   'pet-toy-store',
   'smart-home-mall',
   'sports-marketplace-community',
@@ -39,11 +40,11 @@ const maintainedSlugs = [
 ]
 
 describe('versioned portfolio project configuration', () => {
-  it('keeps eight unique maintained project records in configured order', () => {
+  it('keeps nine unique maintained project records in configured order', () => {
     expect(PORTFOLIO_CONFIG.version).toBe(1)
     expect(PORTFOLIO_CONFIG_VERSION).toBe(1)
     expect(portfolioProjects.map((project) => project.slug)).toEqual(maintainedSlugs)
-    expect(new Set(portfolioProjects.map((project) => project.slug)).size).toBe(8)
+    expect(new Set(portfolioProjects.map((project) => project.slug)).size).toBe(9)
   })
 
   it('defines stable unique taxonomy and presence IDs', () => {
@@ -86,7 +87,7 @@ describe('versioned portfolio project configuration', () => {
     }
   })
 
-  it('publishes furniture and pet toy previews while preserving explicit existence', () => {
+  it('publishes menswear, furniture, and pet toy previews while preserving explicit existence', () => {
     const published = portfolioProjects.flatMap((project) =>
       Object.entries(project.previews)
         .filter(([, preview]) => preview.available)
@@ -96,6 +97,8 @@ describe('versioned portfolio project configuration', () => {
     expect(published).toEqual([
       'furniture-home-store:front',
       'furniture-home-store:admin',
+      'mens-formalwear-store:front',
+      'mens-formalwear-store:admin',
       'pet-toy-store:front',
       'pet-toy-store:admin',
     ])
@@ -136,6 +139,45 @@ describe('versioned portfolio project configuration', () => {
     expect(project.features).toEqual(
       expect.arrayContaining(['空间场景选品', 'SKU 尺寸与库存', '普通配送与送装一体']),
     )
+  })
+
+  it('publishes the source-grounded menswear record at both exact entries', () => {
+    const project = portfolioProjects.find((item) => item.slug === 'mens-formalwear-store')
+
+    expect(project).toMatchObject({
+      slug: 'mens-formalwear-store',
+      title: '男士正装独立站',
+      updatedAt: '2026-12-22',
+      businessCategoryIds: ['commerce'],
+      businessSubcategoryId: 'mens-formalwear',
+      presence: { front: true, admin: true, miniProgram: false },
+      previews: {
+        front: {
+          available: true,
+          entryPath: '/demos/mens-formalwear-store/front/',
+          resetSupported: true,
+        },
+        admin: {
+          available: true,
+          entryPath: '/demos/mens-formalwear-store/admin/',
+          resetSupported: true,
+        },
+      },
+      screenshot: '/assets/images/projects/mens-formalwear-store.png',
+      screenshotAlt: '男士正装独立站真实 C 端首页',
+      theme: { accent: '#F99418', surface: '#F8F6F1', ink: '#02173E' },
+    })
+    expect(project.frameworks).toEqual(
+      expect.arrayContaining(['Vue 3', 'Tailwind CSS', 'Element Plus', 'Spring Boot 3', 'MySQL 8']),
+    )
+    expect(project.features).toEqual(
+      expect.arrayContaining(['结构化尺码表与尺码助手', '版本化成套搭配收藏', '颜色尺码 SKU 库存']),
+    )
+    expect(getProjectBusinessLabels(project)).toEqual(['电商商城', '男士正装'])
+    expect(getProjectSupportedSides(project)).toEqual([
+      { id: 'front', label: 'C端' },
+      { id: 'admin', label: '管理后台' },
+    ])
   })
 
   it('projects one changed configured fact into every consumer without a second list', () => {

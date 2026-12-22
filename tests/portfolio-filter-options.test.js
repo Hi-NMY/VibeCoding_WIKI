@@ -58,7 +58,7 @@ describe('catalog filter helpers', () => {
       }
     }
 
-    expect(combinations).toBe(3 * 8 * 7 * 9)
+    expect(combinations).toBe(3 * 8 * 7 * 10)
   })
 
   it('requires every selected presence side and rejects OR-style partial matches', () => {
@@ -156,8 +156,9 @@ describe('catalog filter helpers', () => {
       'installation',
       'outdoor-commerce',
     ])
-    expect(subcategories).toHaveLength(8)
+    expect(subcategories).toHaveLength(9)
     expect(subcategories).toContainEqual({ id: 'furniture-retail', label: '家具零售' })
+    expect(subcategories).toContainEqual({ id: 'mens-formalwear', label: '男士正装' })
   })
 
   it('clears every filter as one neutral state and restores all projects', () => {
@@ -178,7 +179,7 @@ describe('catalog filter helpers', () => {
       businessSubcategoryId: '',
     })
     expect(hasCatalogFilters(clear)).toBe(false)
-    expect(filterCatalogProjects(portfolioProjects, clear)).toHaveLength(8)
+    expect(filterCatalogProjects(portfolioProjects, clear)).toHaveLength(9)
   })
 
   it('sanitizes unknown IDs without translating the independent business fields', () => {
