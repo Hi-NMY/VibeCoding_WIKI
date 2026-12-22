@@ -283,7 +283,7 @@ for (const viewport of viewports) {
         await page.locator('.mobile-filter-toggle').click()
       }
       await page.locator('#catalog-business-category').selectOption('commerce')
-      await expect(page.locator('.project-sample')).toHaveCount(6)
+      await expect(page.locator('.project-sample')).toHaveCount(7)
       const card = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
       await card.scrollIntoViewIfNeeded()
       const savedScrollY = await page.evaluate(() => scrollY)
@@ -293,7 +293,7 @@ for (const viewport of viewports) {
       await expect(page).toHaveURL('/projects')
 
       await expect(page.locator('#catalog-business-category')).toHaveValue('commerce')
-      await expect(page.locator('.project-sample')).toHaveCount(6)
+      await expect(page.locator('.project-sample')).toHaveCount(7)
       await expect(card.locator('.project-card-link')).toBeFocused()
       await expect.poll(async () => (await readMasks(page)).at(-1)?.direction).toBe('back')
       await waitForMaskToSettle(page)
@@ -452,7 +452,7 @@ test('direct detail and browser history settle without inventing a mask source',
   expect(await readMasks(page)).toEqual([])
   await page.locator('.back-link').click()
   await expect(page).toHaveURL('/projects')
-  await expect(page.locator('.project-sample')).toHaveCount(8)
+  await expect(page.locator('.project-sample')).toHaveCount(9)
   await expect(page.locator('.site-header')).toHaveCount(0)
   expect(await readMasks(page)).toEqual([])
 
@@ -607,7 +607,7 @@ for (const viewport of viewports) {
       await page.locator('.mobile-filter-toggle').click()
     }
     await page.locator('#catalog-business-category').selectOption('commerce')
-    await expect(page.locator('.project-sample')).toHaveCount(6)
+    await expect(page.locator('.project-sample')).toHaveCount(7)
     const firstCard = page.locator('.project-sample[data-project-slug="pet-toy-store"]')
     await firstCard.scrollIntoViewIfNeeded()
     const firstScrollY = await page.evaluate(() => scrollY)
@@ -639,7 +639,7 @@ for (const viewport of viewports) {
     await page.goBack()
     await expect(page).toHaveURL('/projects')
     await expect(page.locator('#catalog-business-category')).toHaveValue('commerce')
-    await expect(page.locator('.project-sample')).toHaveCount(6)
+    await expect(page.locator('.project-sample')).toHaveCount(7)
     await expect(firstCard).toBeInViewport()
     if (viewport.name === 'desktop') {
       expect(Math.abs((await page.evaluate(() => scrollY)) - firstScrollY)).toBeLessThanOrEqual(2)
@@ -669,7 +669,7 @@ for (const viewport of viewports) {
       )
     })
     await page.reload({ waitUntil: 'networkidle' })
-    await expect(page.locator('.project-sample')).toHaveCount(8)
+    await expect(page.locator('.project-sample')).toHaveCount(9)
     expect(await page.locator('input[type="search"]').inputValue()).toBe('')
     await expect(page.locator('html')).not.toHaveAttribute('data-portfolio-mask')
 

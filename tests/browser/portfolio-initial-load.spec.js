@@ -996,14 +996,14 @@ test('starts only the right-side card entrance with the load-screen reveal and n
   await page.waitForFunction(
     () =>
       window.__portfolioRevealMotion.animations.filter((item) => item.target === 'card').length >=
-      8,
+      9,
   )
   const initial = await page.evaluate(() => structuredClone(window.__portfolioRevealMotion))
   const cards = initial.animations.filter((item) => item.target === 'card')
-  expect(cards).toHaveLength(8)
+  expect(cards).toHaveLength(9)
   expect(cards.every((item) => item.name === 'sample-enter')).toBe(true)
   expect(Math.abs(cards[0].time - initial.revealStartedAt)).toBeLessThan(100)
-  expect(initial.animations).toHaveLength(8)
+  expect(initial.animations).toHaveLength(9)
 
   await page.waitForTimeout(500)
   await page.evaluate(() => window.scrollTo(0, 320))
@@ -1276,7 +1276,7 @@ test('reveals the already laid-out catalog through one clip-only exit', async ({
   expectPixelGeometry(after.rail, before.rail)
   expectPixelGeometry(mid.loader, before.loader)
   expect(mid.catalogCount).toBe(1)
-  expect(mid.cardCount).toBe(8)
+  expect(mid.cardCount).toBe(9)
   expect(mid.detailCount).toBe(0)
   expect(mid.siteHeaderCount).toBe(0)
   for (const key of ['left', 'top', 'width', 'height']) {

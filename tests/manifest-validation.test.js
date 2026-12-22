@@ -52,6 +52,7 @@ describe('portfolio configuration validation', () => {
       'cultural-creative-mall',
       'furniture-home-store',
       'home-textile-factory-store',
+      'mens-formalwear-store',
       'pet-toy-store',
       'smart-home-mall',
       'sports-marketplace-community',
@@ -67,7 +68,7 @@ describe('portfolio configuration validation', () => {
     )
   })
 
-  it('keeps C端 and 管理后台 existence true for every project while furniture and pet toy publish previews', () => {
+  it('keeps C端 and 管理后台 existence true for every project while menswear, furniture, and pet toy publish previews', () => {
     expect(portfolioProjects.every((item) => item.presence.front)).toBe(true)
     expect(portfolioProjects.every((item) => item.presence.admin)).toBe(true)
     expect(portfolioProjects.every((item) => !item.presence.miniProgram)).toBe(true)
@@ -80,6 +81,8 @@ describe('portfolio configuration validation', () => {
     ).toEqual([
       'furniture-home-store:front',
       'furniture-home-store:admin',
+      'mens-formalwear-store:front',
+      'mens-formalwear-store:admin',
       'pet-toy-store:front',
       'pet-toy-store:admin',
     ])

@@ -16,6 +16,7 @@ export default defineConfig({
   testMatch: [
     'dev-pet-toy.spec.js',
     'dev-furniture-home-store.spec.js',
+    'dev-mens-formalwear-store.spec.js',
     'portfolio-initial-load.spec.js',
     'portfolio-filters.spec.js',
   ],
