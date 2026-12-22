@@ -222,7 +222,7 @@ test('project detail renders without the retired portfolio header', async ({ pag
 
 test('rapid catalog filters converge without stale cards or reflow state', async ({ page }) => {
   await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'networkidle' })
-  await expect(page.locator('.project-sample')).toHaveCount(8)
+  await expect(page.locator('.project-sample')).toHaveCount(9)
 
   const categoryFilter = page.locator('#catalog-business-category')
   await categoryFilter.selectOption('commerce')
@@ -234,7 +234,7 @@ test('rapid catalog filters converge without stale cards or reflow state', async
   await page.locator('#catalog-business-subcategory').selectOption('')
   await page.waitForTimeout(500)
 
-  await expect(page.locator('.project-sample')).toHaveCount(8)
+  await expect(page.locator('.project-sample')).toHaveCount(9)
   await expect(page.locator('[data-catalog-results="immediate"]')).toBeVisible()
   await expect(
     page.locator(
@@ -251,7 +251,7 @@ test('rapid catalog filters converge without stale cards or reflow state', async
     })),
   }))
   expect(state.scrollY).toBe(0)
-  expect(new Set(state.cards.map((card) => card.slug)).size).toBe(8)
+  expect(new Set(state.cards.map((card) => card.slug)).size).toBe(9)
   for (const card of state.cards) {
     expect(card.opacity).toBe('1')
     expect(card.transform).toBe('none')
@@ -266,7 +266,7 @@ test('announces result counts beside search without moving focus', async ({ page
   await expect(status).toHaveAttribute('role', 'status')
   await expect(status).toHaveAttribute('aria-live', 'polite')
   await expect(status).toHaveAttribute('aria-atomic', 'true')
-  await expect(status).toHaveText('共 8 个项目')
+  await expect(status).toHaveText('共 9 个项目')
 
   await search.focus()
   await search.fill('宠物')
@@ -393,10 +393,10 @@ for (const viewport of entryViewports) {
       )
     })
     await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => window.__catalogEntryAnimations.length >= 8)
+    await page.waitForFunction(() => window.__catalogEntryAnimations.length >= 9)
 
     const initial = await page.evaluate(() => structuredClone(window.__catalogEntryAnimations))
-    expect(initial).toHaveLength(8)
+    expect(initial).toHaveLength(9)
     expect(initial.every((entry) => entry.target === 'card')).toBe(true)
     expect(initial.every((entry) => entry.animationName === 'sample-enter')).toBe(true)
     expect(initial.every((entry) => entry.opacity > 0)).toBe(true)
@@ -415,7 +415,7 @@ for (const viewport of entryViewports) {
     await expect(page).toHaveURL(`${portfolioUrl}/projects`)
     await expect(page.locator('.catalog-shell')).not.toHaveClass(/is-first-entry/)
     await expect(page.locator('.project-sample.is-entry-card')).toHaveCount(0)
-    expect(await page.evaluate(() => window.__catalogEntryAnimations.length)).toBe(8)
+    expect(await page.evaluate(() => window.__catalogEntryAnimations.length)).toBe(9)
     await context.close()
   })
 
@@ -458,10 +458,10 @@ for (const viewport of entryViewports) {
       await route.fulfill({ response, body })
     })
     await page.goto(`${portfolioUrl}/projects`, { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => window.__catalogReducedFades.length >= 8)
+    await page.waitForFunction(() => window.__catalogReducedFades.length >= 9)
 
     const states = await page.evaluate(() => window.__catalogReducedFades)
-    expect(states).toHaveLength(8)
+    expect(states).toHaveLength(9)
     expect(states.every((state) => state.target === 'card')).toBe(true)
     for (const state of states) {
       expect(state.name).toBe('catalog-reduced-fade')

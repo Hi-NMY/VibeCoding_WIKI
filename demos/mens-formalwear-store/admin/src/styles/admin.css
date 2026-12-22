@@ -1,0 +1,239 @@
+.admin-page {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 24px;
+  margin-bottom: 2px;
+}
+
+.admin-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin-card {
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--admin-border-base);
+  border-radius: 8px;
+}
+
+.admin-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.admin-card-header h2,
+.admin-card-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--admin-text-primary);
+}
+
+.admin-card-header p,
+.admin-card-header > span {
+  margin: 0;
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+}
+
+.el-table .admin-code-column .cell {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.admin-query-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: flex-end;
+}
+
+.admin-query-item {
+  display: grid;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.admin-query-item.is-wide {
+  min-width: 320px;
+}
+
+.admin-query-item > span {
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+}
+
+.admin-query-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.admin-table-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-list-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-descriptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: var(--admin-border-base);
+  border: 1px solid var(--admin-border-base);
+  border-radius: 6px;
+}
+
+.admin-descriptions > div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.admin-descriptions dt {
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+}
+
+.admin-descriptions dd {
+  margin: 0;
+  color: var(--admin-text-primary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-detail-aside {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-action-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-muted {
+  color: var(--admin-text-secondary);
+  font-size: 12px;
+}
+
+.admin-money {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-chart {
+  width: 100%;
+  height: 300px;
+}
+
+.admin-chart.is-compact {
+  height: 220px;
+}
+
+.admin-empty {
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.el-form-item .el-input,
+.el-form-item .el-select,
+.el-form-item .el-input-number {
+  width: 100%;
+}
+
+.el-button.el-button.is-link.is-disabled {
+  color: #5b6470 !important;
+}
+
+@media (max-width: 1100px) {
+  .admin-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-descriptions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .el-drawer.rtl,
+  .el-drawer.ltr {
+    width: 100vw !important;
+    max-width: 100vw !important;
+  }
+
+  .el-dialog,
+  .el-message-box {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    margin-inline: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-tag,
+  .el-tag *,
+  .el-message,
+  .el-notification,
+  .el-dialog,
+  .el-drawer,
+  .el-popper {
+    animation: none !important;
+    transform: none !important;
+    transition: opacity 150ms ease !important;
+  }
+
+  .collapse-transition,
+  .horizontal-collapse-transition {
+    transition: none !important;
+  }
+}
