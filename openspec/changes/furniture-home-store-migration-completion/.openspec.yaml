@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-12-25
+goal: 在不回滚已发布迁移实现的前提下，建立可审计的 OpenSpec change，复核用户端、管理端、共享 mock runtime、iframe
+  预览协议和双模式双视口回归，并完成 change→test→prd 发布。
