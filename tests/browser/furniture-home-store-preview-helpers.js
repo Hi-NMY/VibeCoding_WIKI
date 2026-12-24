@@ -221,6 +221,21 @@ export async function runFurnitureFullscreenRegression(page, frame) {
   await expect(frame.locator('#app')).not.toBeEmpty()
 }
 
+export async function assertFurniturePreviewReturn(page) {
+  const previewPath = new URL(page.url()).pathname
+
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL(/\/projects\/furniture-home-store$/)
+  await expect(page.getByRole('heading', { name: '栖居家居｜家具商城独立网站' })).toBeVisible()
+
+  await page.evaluate(() => history.forward())
+  await expect.poll(() => new URL(page.url()).pathname).toBe(previewPath)
+  await waitForFurnitureFrame(page)
+
+  await page.getByRole('link', { name: '返回项目案例', exact: true }).click()
+  await expect(page).toHaveURL(/\/projects\/furniture-home-store$/)
+}
+
 async function assertVisibleImagesLoaded(frame) {
   const broken = await frame.locator('img').evaluateAll((images) =>
     images
@@ -248,6 +263,9 @@ function visitRoute(frame, route, text) {
 }
 
 export async function runFurnitureFrontJourney(page, frame, viewport) {
+  await assertFurniturePreviewReturn(page)
+  frame = await openFurniturePreview(page, 'front')
+
   await expect(frame.locator('.store-header')).toBeVisible()
   await assertFurnitureCanvasFits(page)
   await assertFurnitureToolbar(page)
@@ -313,8 +331,8 @@ export async function runFurnitureFrontJourney(page, frame, viewport) {
     await visitRoute(frame, route, text)
     await assertVisibleImagesLoaded(frame)
   }
-
   await expectFurnitureHash(page, /^#\/account\/notifications$/)
+
   if (viewport.name === 'mobile') {
     await page.goto('/demos/furniture-home-store/front/')
     await expect(page.locator('#app')).not.toBeEmpty()
@@ -340,6 +358,9 @@ async function openInventoryAdjust(frame) {
 }
 
 export async function runFurnitureAdminJourney(page, frame, viewport) {
+  await assertFurniturePreviewReturn(page)
+  frame = await openFurniturePreview(page, 'admin')
+
   await loginFurnitureAdmin(frame)
   await assertFurnitureCanvasFits(page)
   await assertFurnitureToolbar(page)
