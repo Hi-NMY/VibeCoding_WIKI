@@ -33,8 +33,8 @@
 ## 6. 完整门禁与发布核验
 
 - [x] 6.1 运行家具定向测试、完整 `npm test`、`git diff --check` 和 `openspec validate furniture-home-store-migration-completion --strict`；确认所有本轮任务完成、构建产物来自当前工作树、只读源项目未改动，记录每条命令退出码与结果。
-- [ ] 6.2 审阅最终 diff 与文件清单，确认仅包含本 change、OpenSpec 忽略规则、必要家具测试/修复和证据说明；形成清晰提交并推送 `Hi-NMY/furniture-home-store-migrate-20261225`，创建并记录 PR URL。
-- [ ] 6.3 按 `change -> test -> prd` 顺序合并并推送，禁止 force push、禁止改动 `main`；确认远端 `test` 与 `prd` 指向同一发布提交、PR 已合并、Cloudflare 部署完成，并核验公开作品集与家具双端预览 URL 可访问且返回正确入口。
+- [x] 6.2 审阅最终 diff 与文件清单，确认仅包含本 change、OpenSpec 忽略规则、必要家具测试/修复和证据说明；形成清晰提交并推送 `Hi-NMY/furniture-home-store-migrate-20261225`，创建并记录 PR URL。
+- [x] 6.3 按 `change -> test -> prd` 顺序合并并推送，禁止 force push、禁止改动 `main`；确认远端 `test` 与 `prd` 指向同一发布提交、PR 已合并、Cloudflare 部署完成，并核验公开作品集与家具双端预览 URL 可访问且返回正确入口。
 
 ## Workflow follow-up
 
