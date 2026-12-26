@@ -31,7 +31,8 @@ coverage
 
 *.tsbuildinfo
 
-# Local agent and UI evidence files
+# Local agent and OpenSpec workspace files
 .agent/
 .agents/
+openspec/
 .oil-ui/
